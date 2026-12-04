@@ -232,7 +232,7 @@ jobs:
 
       - name: Composer dependency audit
         working-directory: backend
-        run: composer audit
+        run: composer audit --locked
 
       - name: npm dependency audit (frontend)
         working-directory: frontend
