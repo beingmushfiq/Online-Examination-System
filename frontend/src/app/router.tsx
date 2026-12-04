@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Link, Navigate } from 'react-router'
 import type { ReactNode } from 'react'
-import { Button, EmptyState, ErrorState, Skeleton } from '@/components/ui'
+import { Button, ErrorState, Skeleton } from '@/components/ui'
 import { AccountSecurityPage } from '@/features/account/AccountSecurityPage'
 import { AdminShell } from '@/features/admin/AdminShell'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
@@ -12,9 +12,30 @@ import { RegisterPage } from '@/features/auth/RegisterPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { UiGalleryPage } from '@/features/dev/UiGalleryPage'
 import { LandingPage } from '@/features/public/LandingPage'
-import { StudentDashboardPage } from '@/features/student/StudentDashboardPage'
 import { StudentShell } from '@/features/student/StudentShell'
 import { GuestOnly, RequireAuth, RequireRole } from './guards'
+
+const StudentDashboardPage = lazy(() =>
+  import('@/features/student/StudentDashboardPage').then((m) => ({ default: m.StudentDashboardPage })),
+)
+const StudentExamsPage = lazy(() =>
+  import('@/features/student/StudentExamsPage').then((m) => ({ default: m.StudentExamsPage })),
+)
+const StudentExamDetailPage = lazy(() =>
+  import('@/features/student/StudentExamDetailPage').then((m) => ({ default: m.StudentExamDetailPage })),
+)
+const StudentAttemptRunnerPage = lazy(() =>
+  import('@/features/student/StudentAttemptRunnerPage').then((m) => ({ default: m.StudentAttemptRunnerPage })),
+)
+const StudentResultsPage = lazy(() =>
+  import('@/features/student/StudentResultsPage').then((m) => ({ default: m.StudentResultsPage })),
+)
+const StudentResultDetailPage = lazy(() =>
+  import('@/features/student/StudentResultDetailPage').then((m) => ({ default: m.StudentResultDetailPage })),
+)
+const StudentNotificationsPage = lazy(() =>
+  import('@/features/student/StudentNotificationsPage').then((m) => ({ default: m.StudentNotificationsPage })),
+)
 
 const AdminDashboardPage = lazy(() =>
   import('@/features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
@@ -50,15 +71,6 @@ function LazyRoute({ children }: { children: ReactNode }) {
     >
       {children}
     </Suspense>
-  )
-}
-
-function ComingInLaterPhase({ title, phase }: { title: string; phase: number }) {
-  return (
-    <EmptyState
-      title={`${title} — Scheduled for Phase ${phase}`}
-      description="This module is part of the approved implementation roadmap and will connect directly to the Laravel backend once Phase 2 endpoints are built."
-    />
   )
 }
 
@@ -144,10 +156,67 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <StudentDashboardPage /> },
-      { path: 'exams', element: <ComingInLaterPhase title="Examination Catalogue" phase={4} /> },
-      { path: 'results', element: <ComingInLaterPhase title="Results & Attempt History" phase={4} /> },
+      {
+        index: true,
+        element: (
+          <LazyRoute>
+            <StudentDashboardPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'exams',
+        element: (
+          <LazyRoute>
+            <StudentExamsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'exams/:examId',
+        element: (
+          <LazyRoute>
+            <StudentExamDetailPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'results',
+        element: (
+          <LazyRoute>
+            <StudentResultsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'results/:resultId',
+        element: (
+          <LazyRoute>
+            <StudentResultDetailPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'notifications',
+        element: (
+          <LazyRoute>
+            <StudentNotificationsPage />
+          </LazyRoute>
+        ),
+      },
     ],
+  },
+  {
+    path: '/student/attempts/:attemptId',
+    element: (
+      <RequireAuth>
+        <RequireRole allowedRole="student">
+          <LazyRoute>
+            <StudentAttemptRunnerPage />
+          </LazyRoute>
+        </RequireRole>
+      </RequireAuth>
+    ),
   },
   {
     path: '/admin',

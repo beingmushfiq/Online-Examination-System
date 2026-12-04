@@ -51,15 +51,23 @@ export async function apiGet<T>(url: string, params?: Record<string, unknown>): 
   return res.data
 }
 
-export async function apiPost<T, B = unknown>(url: string, body?: B): Promise<ApiEnvelope<T>> {
+export async function apiPost<T, B = unknown>(
+  url: string,
+  body?: B,
+  headers?: Record<string, string>,
+): Promise<ApiEnvelope<T>> {
   await ensureCsrfCookie()
-  const res = await apiClient.post<ApiEnvelope<T>>(url, body)
+  const res = await apiClient.post<ApiEnvelope<T>>(url, body, headers ? { headers } : undefined)
   return res.data
 }
 
-export async function apiPut<T, B = unknown>(url: string, body?: B): Promise<ApiEnvelope<T>> {
+export async function apiPut<T, B = unknown>(
+  url: string,
+  body?: B,
+  headers?: Record<string, string>,
+): Promise<ApiEnvelope<T>> {
   await ensureCsrfCookie()
-  const res = await apiClient.put<ApiEnvelope<T>>(url, body)
+  const res = await apiClient.put<ApiEnvelope<T>>(url, body, headers ? { headers } : undefined)
   return res.data
 }
 

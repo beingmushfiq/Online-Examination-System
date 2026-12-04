@@ -11,6 +11,7 @@ use App\Enums\ResultVisibility;
 use App\Exceptions\DomainException;
 use App\Models\Result;
 use App\Models\User;
+use App\Notifications\ResultReleasedNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -75,6 +76,9 @@ final class ResultReleaseService
                     reason: 'Automatic release after exam window closed',
                 );
 
+                $result->loadMissing(['user', 'exam', 'version']);
+                $result->user?->notify(new ResultReleasedNotification($result));
+
                 $releasedCount++;
             });
         }
@@ -124,6 +128,11 @@ final class ResultReleaseService
                 targetPublicId: $locked->public_id,
                 reason: $trimmed,
             );
+
+            if ($next === ResultVisibility::Released) {
+                $locked->loadMissing(['user', 'exam', 'version']);
+                $locked->user?->notify(new ResultReleasedNotification($locked));
+            }
 
             return $locked->fresh() ?? $locked;
         });

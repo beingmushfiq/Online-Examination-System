@@ -39,3 +39,14 @@
 | **Frontend Vitest + RTL + MSW** | `npm run test -- --run` | jsdom | **PASS** | **6 files, 20 tests passed, 0 failed** (including Admin Dashboard empty/metric states, Question Bank CRUD validation, 5-step Exam Builder publish, SudoModal retry on `SUDO_REQUIRED`) |
 | **Frontend Production Build** | `npm run build` | Vite 8.4.1 | **PASS** | Route-split lazy Admin Studio chunks built cleanly |
 | **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **8 passed, 0 failed** (`E2E-001`..`E2E-005`, `E2E-011`, `E2E-014`, Auth Guard + 9 `axe-core` WCAG 2.2 AA scans) |
+
+## Phase 4 — Student Portal & Delivery Verification (2026-12-05)
+
+| Layer | Command | Environment | Result | Details |
+|---|---|---|---|---|
+| **Backend Pest Suite** | `php artisan test` | MySQL 8.0 (`oes_test`) + Redis (Predis) | **PASS** | **59 passed, 0 failed** (395 assertions, 11.64s) including `StudentNotificationsTest` |
+| **Backend Formatting & Static Analysis** | `.\vendor\bin\pint --test` & `.\vendor\bin\phpstan analyse --memory-limit=512M` | PHP 8.5.5 / Larastan L6 | **PASS** | 0 formatting issues, 130/130 files clean |
+| **Frontend Lint & Typecheck** | `npm run lint` & `npm run typecheck` | ESLint flat + `jsx-a11y` + TS 5.9.3 | **PASS** | 0 errors, 0 warnings |
+| **Frontend Vitest + RTL + MSW** | `npm run test -- --run` | jsdom | **PASS** | **7 files, 23 tests passed, 0 failed** (including `StudentPortal.test.tsx`: dashboard metrics, active runner lease + `base_revision` persistence + submission, strict visibility transcript checks) |
+| **Frontend Production Build** | `npm run build` | Vite 8.4.1 | **PASS** | Route-split Student & Admin Studio chunks built cleanly |
+| **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **9 passed, 0 failed** (`E2E-001`..`E2E-008`, `E2E-010`..`E2E-014`, Auth Guard + 14 `axe-core` WCAG 2.2 AA scans including `/student`, `/student/exams`, `/student/attempts/:id`, `/student/results`, `/student/notifications`) |

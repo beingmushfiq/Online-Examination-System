@@ -7,7 +7,11 @@ export const queryKeys = {
   student: {
     dashboard: ['student', 'dashboard'] as const,
     exams: (filters?: Record<string, unknown>) => ['student', 'exams', filters ?? {}] as const,
+    exam: (id: string) => ['student', 'exam', id] as const,
+    attempt: (id: string) => ['student', 'attempt', id] as const,
     results: (filters?: Record<string, unknown>) => ['student', 'results', filters ?? {}] as const,
+    result: (id: string) => ['student', 'result', id] as const,
+    notifications: ['student', 'notifications'] as const,
   },
   admin: {
     dashboard: ['admin', 'dashboard'] as const,

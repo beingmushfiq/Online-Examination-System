@@ -5,6 +5,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Phase 4 — Student Portal
+- Added `ResultReleasedNotification` (database channel) triggered on manual and due result release, plus `StudentNotificationController` (`/api/v1/student/notifications`, mark read, mark all read) and updated `docs/api/openapi.yaml`.
+- Built Student Portal views: real database `StudentDashboardPage` (summary metrics, active attempt resume banner, open/upcoming exams, recent results), searchable `StudentExamsPage` catalogue, pre-exam `StudentExamDetailPage` briefing & confirmation, distraction-free timed `StudentAttemptRunnerPage` (server-synced countdown, question palette, flagging, per-tab lease recovery, `base_revision` optimistic persistence, submission modal), `StudentResultsPage`, `StudentResultDetailPage` (visibility & answer-key policy enforcement), and `StudentNotificationsPage`.
+- Route-split all Student Portal routes via `React.lazy()` and darkened `--oes-danger` to `#B4322C` (`>= 4.5:1` WCAG 2.2 AA badge contrast on `#FCECEB`).
+- Added `StudentNotificationsTest` (Pest), `StudentPortal.test.tsx` (Vitest + MSW + RTL), and `e2e/tests/student.spec.ts` (`E2E-006`–`E2E-008`, `E2E-010`, `E2E-012`, `E2E-013` + `axe-core` scans across all Student screens).
+
 ### Phase 3 — Admin Studio
 - Enhanced `GET /api/v1/admin/dashboard` with live database-derived exam participation and score distribution buckets.
 - Built Admin Studio workspace: live Recharts dashboard with honest empty states, Category & Question Bank CRUD (search, category/difficulty/status filtering, archive/restore, conflict-safe delete), Examinations list & lifecycle controls (publish/close/reopen/archive, operational window settings, version history modal), and 5-step Exam Builder wizard with live computed marks & draft/published version editing.

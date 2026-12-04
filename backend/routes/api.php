@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\MfaController;
 use App\Http\Controllers\Api\V1\Student\StudentAttemptController;
 use App\Http\Controllers\Api\V1\Student\StudentDashboardController;
 use App\Http\Controllers\Api\V1\Student\StudentExamController;
+use App\Http\Controllers\Api\V1\Student\StudentNotificationController;
 use App\Http\Controllers\Api\V1\Student\StudentResultController;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +65,10 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/results', [StudentResultController::class, 'index']);
             Route::get('/results/{result}', [StudentResultController::class, 'show']);
+
+            Route::get('/notifications', [StudentNotificationController::class, 'index']);
+            Route::post('/notifications/read-all', [StudentNotificationController::class, 'markAllRead']);
+            Route::post('/notifications/{notificationId}/read', [StudentNotificationController::class, 'markRead']);
         });
 
         // Admin Studio API (requires admin role + mandatory MFA when enabled)

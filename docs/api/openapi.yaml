@@ -427,6 +427,35 @@ paths:
       responses:
         '200': { description: Result details }
         '403': { description: Forbidden }
+  /student/notifications:
+    get:
+      tags: [Student]
+      summary: List student database notifications and unread count
+      operationId: studentNotificationsIndex
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Notifications retrieved }
+        '403': { description: Forbidden }
+  /student/notifications/read-all:
+    post:
+      tags: [Student]
+      summary: Mark all student notifications as read
+      operationId: studentNotificationsReadAll
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: All notifications marked as read }
+        '403': { description: Forbidden }
+  /student/notifications/{notificationId}/read:
+    post:
+      tags: [Student]
+      summary: Mark a single student notification as read
+      operationId: studentNotificationsReadOne
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: notificationId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Notification marked as read }
+        '404': { description: Not found }
   /admin/dashboard:
     get:
       tags: [Admin]
