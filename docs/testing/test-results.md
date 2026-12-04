@@ -16,3 +16,4 @@
 | **Frontend Build** | `npm run build` | Vite 8.4.1 | **PASS** | Built in 2.35s |
 | **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **7 passed, 0 failed** (E2E-001, E2E-002, E2E-003, Auth Guard, 3 `axe-core` WCAG 2.2 AA scans) |
 | **Dependency & Spec Audits** | `composer validate --strict`, `composer audit`, `npm audit --audit-level=high`, `@redocly/cli lint docs/api/openapi.yaml` | Local | **PASS** | 0 advisories, 0 high/critical npm vulns, 0 OpenAPI errors/warnings |
+| **GitHub Actions CI** | Run `47417027761` (`0cde9cb`) | Ubuntu + MySQL 8.0 + Redis 7 + PHP 8.4/8.5 + Node 22 + Chromium | **PASS** | All 5 jobs green: `Security & Spec Audits` (19s), `Backend PHP 8.4` (1m2s), `Backend PHP 8.5` (1m4s), `Frontend` (48s), `E2E & Accessibility` (2m6s) |
