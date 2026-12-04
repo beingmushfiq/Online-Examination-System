@@ -1,0 +1,18 @@
+# Test Execution Results Log
+
+> Every entry below reflects real command execution against isolated test databases (`oes_test` / `oes_e2e`).
+
+## Phase 1 — Foundation Verification (2026-12-05)
+
+| Layer | Command | Environment | Result | Details |
+|---|---|---|---|---|
+| **Backend Migrations & Seed** | `php artisan migrate:fresh --seed --env=local` | MySQL 8.0 (`oes_dev`) | **PASS** | 6 migrations + 3 seeded local fixture users |
+| **Backend Unit & Feature (Pest)** | `php artisan test` | MySQL 8.0 (`oes_test`) + Redis (Predis) | **PASS** | **36 passed, 0 failed** (157 assertions, 5.84s) |
+| **Backend Formatting** | `.\vendor\bin\pint --test` | PHP 8.5.5 | **PASS** | 0 formatting issues |
+| **Backend Static Analysis** | `.\vendor\bin\phpstan analyse --memory-limit=512M` | Larastan Level 6 | **PASS** | 55/55 files, 0 errors |
+| **Frontend Lint** | `npm run lint` (ESLint flat config + `jsx-a11y` + `react/no-danger`) | Node 25.1 | **PASS** | 0 errors, 0 warnings |
+| **Frontend Typecheck** | `npm run typecheck` (`tsc -b --noEmit`) | TypeScript 5.9.3 strict | **PASS** | 0 errors |
+| **Frontend Unit & Component** | `npm run test -- --run` (Vitest + RTL + MSW) | jsdom | **PASS** | **5 files, 16 tests passed, 0 failed** |
+| **Frontend Build** | `npm run build` | Vite 8.4.1 | **PASS** | Built in 2.35s |
+| **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **7 passed, 0 failed** (E2E-001, E2E-002, E2E-003, Auth Guard, 3 `axe-core` WCAG 2.2 AA scans) |
+| **Dependency & Spec Audits** | `composer validate --strict`, `composer audit`, `npm audit --audit-level=high`, `@redocly/cli lint docs/api/openapi.yaml` | Local | **PASS** | 0 advisories, 0 high/critical npm vulns, 0 OpenAPI errors/warnings |

@@ -1,0 +1,76 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+!.env.testing.example
+!.env.e2e.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+!backend/.env.testing.example
+!backend/.env.e2e.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+e2e/.env
+e2e/.env.*
+!e2e/.env.example
+
+# Dependencies
+backend/vendor/
+frontend/node_modules/
+e2e/node_modules/
+node_modules/
+
+# Laravel generated / runtime
+backend/bootstrap/cache/*.php
+!backend/bootstrap/cache/.gitignore
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+backend/storage/app/*
+!backend/storage/app/.gitignore
+backend/storage/app/public/*
+!backend/storage/app/public/.gitignore
+backend/storage/framework/cache/data/*
+!backend/storage/framework/cache/data/.gitignore
+backend/storage/framework/sessions/*
+!backend/storage/framework/sessions/.gitignore
+backend/storage/framework/testing/*
+!backend/storage/framework/testing/.gitignore
+backend/storage/framework/views/*
+!backend/storage/framework/views/.gitignore
+backend/storage/logs/*
+!backend/storage/logs/.gitignore
+backend/.phpunit.result.cache
+backend/coverage.xml
+backend/junit.xml
+backend/coverage/
+
+# Frontend build & test artifacts
+frontend/dist/
+frontend/dist-ssr/
+frontend/coverage/
+frontend/.vite/
+*.tsbuildinfo
+
+# E2E & reports
+e2e/playwright-report/
+e2e/test-results/
+e2e/blob-report/
+e2e/playwright/.cache/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*

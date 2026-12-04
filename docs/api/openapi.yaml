@@ -1,0 +1,491 @@
+openapi: 3.1.0
+info:
+  title: Online Examination System API
+  version: 0.1.0
+  license:
+    name: Academic Project License (All Rights Reserved)
+    identifier: LicenseRef-Academic
+  description: >
+    JSON REST API for the Online Examination System. Phase 1 specifies Health,
+    Authentication, MFA, Sudo Mode, Profile, and Active Session endpoints.
+    Phases 2-6 extend this specification as each endpoint is implemented.
+servers:
+  - url: https://api.oes.internal/api/v1
+    description: API Base URL (override via VITE_API_URL per environment)
+tags:
+  - name: Health
+    description: Minimal liveness and readiness probes
+  - name: Auth
+    description: Registration, stateful login, logout, and password recovery
+  - name: Account
+    description: Authenticated user profile, password, sudo confirmation, and sessions
+  - name: MFA
+    description: TOTP multi-factor authentication enrollment and challenges
+components:
+  securitySchemes:
+    sanctumSession:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+  schemas:
+    Meta:
+      type: object
+      required: [request_id, server_time]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+        server_time:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      required: [success, message, code, meta]
+      properties:
+        success:
+          type: boolean
+          const: false
+        message:
+          type: string
+        code:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        meta:
+          $ref: '#/components/schemas/Meta'
+    UserProfile:
+      type: object
+      required: [id, name, email, role, status, mfa_enabled, mfa_required, sudo_active, display_timezone]
+      properties:
+        id:
+          type: string
+          description: ULID public identifier
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [student, admin]
+        status:
+          type: string
+          enum: [pending_verification, active, suspended, deactivated]
+        mfa_enabled:
+          type: boolean
+        mfa_required:
+          type: boolean
+        mfa_enrollment_required:
+          type: boolean
+        mfa_recovery_codes_remaining:
+          type: integer
+        sudo_active:
+          type: boolean
+        sudo_expires_at:
+          type: [string, 'null']
+          format: date-time
+        display_timezone:
+          type: string
+        last_login_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    UserEnvelope:
+      type: object
+      required: [success, message, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/UserProfile'
+        meta:
+          $ref: '#/components/schemas/Meta'
+paths:
+  /health/live:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      operationId: healthLive
+      security: []
+      responses:
+        '200':
+          description: Application process is alive
+        '429':
+          description: Rate limited
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Readiness probe (MySQL and Redis connectivity)
+      operationId: healthReady
+      security: []
+      responses:
+        '200':
+          description: Dependencies reachable
+        '429':
+          description: Rate limited
+        '503':
+          description: Dependency unavailable
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new student account
+      operationId: authRegister
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, password_confirmation]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 10
+                password_confirmation:
+                  type: string
+      responses:
+        '201':
+          description: Student registered and authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limited
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate student or administrator
+      operationId: authLogin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                remember:
+                  type: boolean
+      responses:
+        '200':
+          description: Authenticated or MFA challenge required
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Account suspended or deactivated
+        '429':
+          description: Rate limited or progressive lockout
+  /auth/mfa/challenge:
+    post:
+      tags: [MFA]
+      summary: Complete TOTP or recovery code MFA challenge
+      operationId: authMfaChallenge
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                recovery_code:
+                  type: string
+      responses:
+        '200':
+          description: MFA verified and session promoted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          description: No pending MFA session or invalid code
+        '429':
+          description: Rate limited
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Invalidate current session
+      operationId: authLogout
+      security:
+        - sanctumSession: []
+      responses:
+        '200':
+          description: Logged out
+        '401':
+          description: Unauthenticated
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Request password reset email (generic response)
+      operationId: authForgotPassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Generic confirmation message
+        '422':
+          description: Invalid email format
+        '429':
+          description: Rate limited
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Reset password with emailed token
+      operationId: authResetPassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, email, password, password_confirmation]
+              properties:
+                token:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                password_confirmation:
+                  type: string
+      responses:
+        '200':
+          description: Password reset and all existing sessions revoked
+        '422':
+          description: Invalid token or validation error
+  /me:
+    get:
+      tags: [Account]
+      summary: Get currently authenticated user and runtime metadata
+      operationId: getMe
+      security:
+        - sanctumSession: []
+      responses:
+        '200':
+          description: Authenticated user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          description: Unauthenticated
+  /me/profile:
+    put:
+      tags: [Account]
+      summary: Update authenticated user name
+      operationId: updateProfile
+      security:
+        - sanctumSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '422':
+          description: Validation error
+  /me/password:
+    put:
+      tags: [Account]
+      summary: Update password and revoke all other sessions
+      operationId: updatePassword
+      security:
+        - sanctumSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, password, password_confirmation]
+              properties:
+                current_password:
+                  type: string
+                password:
+                  type: string
+                password_confirmation:
+                  type: string
+      responses:
+        '200':
+          description: Password updated
+        '422':
+          description: Validation error
+  /me/confirm-access:
+    post:
+      tags: [Account]
+      summary: Establish 15-minute sudo mode for sensitive operations
+      operationId: confirmAccess
+      security:
+        - sanctumSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                totp_code:
+                  type: string
+      responses:
+        '200':
+          description: Sudo mode active
+        '422':
+          description: Invalid password or TOTP code
+  /me/mfa:
+    get:
+      tags: [MFA]
+      summary: Get MFA enrollment status
+      operationId: getMfaStatus
+      security:
+        - sanctumSession: []
+      responses:
+        '200':
+          description: MFA status
+        '401':
+          description: Unauthenticated
+    delete:
+      tags: [MFA]
+      summary: Disable MFA (blocked if required for admin role)
+      operationId: disableMfa
+      security:
+        - sanctumSession: []
+      responses:
+        '200':
+          description: MFA disabled
+        '403':
+          description: Sudo required or MFA mandatory for role
+  /me/mfa/enroll:
+    post:
+      tags: [MFA]
+      summary: Start TOTP enrollment (generates secret and QR SVG)
+      operationId: enrollMfa
+      security:
+        - sanctumSession: []
+      responses:
+        '200':
+          description: Pending TOTP secret and QR SVG
+        '409':
+          description: Already enrolled
+  /me/mfa/confirm:
+    post:
+      tags: [MFA]
+      summary: Confirm TOTP enrollment and issue 10 recovery codes
+      operationId: confirmMfa
+      security:
+        - sanctumSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+      responses:
+        '200':
+          description: MFA confirmed and single-display recovery codes returned
+        '422':
+          description: Invalid authenticator code
+  /me/mfa/recovery-codes:
+    post:
+      tags: [MFA]
+      summary: Regenerate 10 single-use recovery codes (requires sudo)
+      operationId: regenerateRecoveryCodes
+      security:
+        - sanctumSession: []
+      responses:
+        '200':
+          description: New recovery codes returned once
+        '403':
+          description: Sudo confirmation required
+  /me/sessions:
+    get:
+      tags: [Account]
+      summary: List active database sessions for the authenticated user
+      operationId: listSessions
+      security:
+        - sanctumSession: []
+      responses:
+        '200':
+          description: Active sessions list
+        '401':
+          description: Unauthenticated
+  /me/sessions/{sessionId}:
+    delete:
+      tags: [Account]
+      summary: Revoke one of the authenticated user's sessions
+      operationId: revokeSession
+      security:
+        - sanctumSession: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Session revoked
+        '404':
+          description: Session not found or not owned by user

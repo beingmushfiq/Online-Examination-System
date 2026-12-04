@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\AccountStatus;
+use App\Enums\UserRole;
+use App\Models\Concerns\HasPublicId;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Laravel\Sanctum\HasApiTokens;
+
+/**
+ * @property int $id
+ * @property string $public_id
+ * @property string $name
+ * @property string $email
+ * @property string $password
+ * @property UserRole $role
+ * @property AccountStatus $status
+ * @property Carbon|null $email_verified_at
+ * @property string|null $mfa_secret
+ * @property Carbon|null $mfa_confirmed_at
+ * @property array<int, string>|null $mfa_recovery_codes
+ * @property string|null $status_reason
+ * @property Carbon|null $status_changed_at
+ * @property int|null $status_changed_by
+ * @property Carbon|null $last_login_at
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
+ */
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, HasPublicId, Notifiable;
+
+    /**
+     * Never allow mass-assignment of role, status, or MFA secrets.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    protected $hidden = [
+        'id',
+        'password',
+        'remember_token',
+        'mfa_secret',
+        'mfa_recovery_codes',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'role' => UserRole::class,
+            'status' => AccountStatus::class,
+            'mfa_secret' => 'encrypted',
+            'mfa_confirmed_at' => 'datetime',
+            'mfa_recovery_codes' => 'encrypted:array',
+            'status_changed_at' => 'datetime',
+            'last_login_at' => 'datetime',
+        ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === UserRole::Student;
+    }
+
+    public function hasMfaEnabled(): bool
+    {
+        return $this->mfa_secret !== null && $this->mfa_confirmed_at !== null;
+    }
+
+    public function requiresMfa(): bool
+    {
+        return $this->isAdmin() && (bool) config('oes.admin_mfa_required', false);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function statusChanger(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'status_changed_by');
+    }
+
+    /**
+     * @return HasMany<AuditLog, $this>
+     */
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class, 'actor_id');
+    }
+}
