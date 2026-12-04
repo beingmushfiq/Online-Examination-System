@@ -27,3 +27,4 @@
 | **Backend Formatting** | `.\vendor\bin\pint --test` | PHP 8.5.5 | **PASS** | 0 formatting issues |
 | **Backend Static Analysis** | `.\vendor\bin\phpstan analyse --memory-limit=512M` | Larastan Level 6 | **PASS** | 128/128 files, 0 errors |
 | **OpenAPI 3.1 Spec Lint** | `npx --yes @redocly/cli lint docs/api/openapi.yaml` | Local | **PASS** | 0 errors, 0 warnings |
+| **GitHub Actions CI** | Run `47420756358` (`d937c72`) | Ubuntu + MySQL 8.0 + Redis 7 + PHP 8.4/8.5 + Node 22 + Chromium | **PASS** | All 5 jobs green: `Security & Spec Audits` (14s), `Backend PHP 8.4` (1m4s), `Backend PHP 8.5` (1m21s), `Frontend` (42s), `E2E & Accessibility` (1m47s) |
