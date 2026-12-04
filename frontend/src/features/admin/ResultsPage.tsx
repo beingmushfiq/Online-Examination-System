@@ -1,0 +1,399 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Award, CheckCircle2, Eye, Search, ShieldAlert } from 'lucide-react'
+import { useState } from 'react'
+import {
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  Dialog,
+  DialogContent,
+  EmptyState,
+  ErrorState,
+  FormField,
+  Input,
+  PageHeader,
+  Pagination,
+  Select,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Textarea,
+  useToast,
+} from '@/components/ui'
+import { useCurrentUser } from '@/features/auth/useAuth'
+import { ApiError } from '@/lib/api/error'
+import { queryKeys } from '@/lib/query/keys'
+import { formatDateTime, formatPercentage } from '@/lib/time/format'
+import { adminApi } from './api'
+import type { AdminResult } from './api'
+import { useSudoAction } from './useSudoAction'
+
+function visibilityTone(visibility: string): 'success' | 'warning' | 'danger' | 'neutral' {
+  if (visibility === 'released') return 'success'
+  if (visibility === 'withheld') return 'danger'
+  if (visibility === 'pending_release') return 'warning'
+  return 'neutral'
+}
+
+export function ResultsPage() {
+  const queryClient = useQueryClient()
+  const { notify } = useToast()
+  const { data: user } = useCurrentUser()
+  const timezone = user?.display_timezone ?? 'UTC'
+  const { runWithSudo, sudoModal } = useSudoAction()
+
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [examFilter, setExamFilter] = useState('all')
+  const [visibilityFilter, setVisibilityFilter] = useState('all')
+
+  const [detailResultId, setDetailResultId] = useState<string | null>(null)
+  const [visibilityModal, setVisibilityModal] = useState<{
+    result: AdminResult
+    action: 'release' | 'withhold'
+  } | null>(null)
+  const [reason, setReason] = useState('')
+  const [submittingVisibility, setSubmittingVisibility] = useState(false)
+
+  const filters = {
+    page,
+    ...(search.trim() ? { search: search.trim() } : {}),
+    ...(examFilter !== 'all' ? { exam_id: examFilter } : {}),
+    ...(visibilityFilter !== 'all' ? { visibility: visibilityFilter } : {}),
+  }
+
+  const examsQuery = useQuery({
+    queryKey: queryKeys.admin.exams({ page: 1 }),
+    queryFn: () => adminApi.listExams({ page: 1 }),
+  })
+
+  const resultsQuery = useQuery({
+    queryKey: queryKeys.admin.results(filters),
+    queryFn: () => adminApi.listResults(filters),
+  })
+
+  const detailQuery = useQuery({
+    queryKey: queryKeys.admin.result(detailResultId ?? ''),
+    queryFn: () => adminApi.getResult(detailResultId!),
+    enabled: Boolean(detailResultId),
+  })
+
+  const handleVisibilitySubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!visibilityModal || reason.trim().length < 3) return
+    const target = visibilityModal
+    const trimmedReason = reason.trim()
+    setSubmittingVisibility(true)
+    try {
+      const completed = await runWithSudo(async () => {
+        if (target.action === 'release') {
+          await adminApi.releaseResult(target.result.id, trimmedReason)
+        } else {
+          await adminApi.withholdResult(target.result.id, trimmedReason)
+        }
+        await queryClient.invalidateQueries({ queryKey: ['admin', 'results'] })
+        await queryClient.invalidateQueries({ queryKey: queryKeys.admin.dashboard })
+        if (detailResultId === target.result.id) {
+          await queryClient.invalidateQueries({ queryKey: queryKeys.admin.result(target.result.id) })
+        }
+        notify({
+          title: target.action === 'release' ? 'Result released to student' : 'Result withheld',
+          tone: 'success',
+        })
+        setVisibilityModal(null)
+        setReason('')
+      })
+      if (!completed) {
+        // SudoModal is open and will re-run the callback once verified.
+      }
+    } catch (err: unknown) {
+      const apiErr = err instanceof ApiError ? err : null
+      notify({
+        title: 'Failed to update result visibility',
+        description: apiErr?.message ?? 'Check reason and retry.',
+        tone: 'danger',
+      })
+    } finally {
+      setSubmittingVisibility(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Student Results"
+        description="Inspect submitted attempt evaluations, per-question breakdowns, and manage result visibility with sudo protection."
+      />
+
+      <Card>
+        <CardBody>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="relative">
+              <Search className="h-4 w-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <Input
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setPage(1)
+                }}
+                placeholder="Search student name or email…"
+                className="pl-9"
+                aria-label="Search student results"
+              />
+            </div>
+
+            <Select
+              ariaLabel="Filter by examination"
+              value={examFilter}
+              onValueChange={(val) => {
+                setExamFilter(val)
+                setPage(1)
+              }}
+              options={[
+                { value: 'all', label: 'All examinations' },
+                ...(examsQuery.data?.items ?? []).map((ex) => ({
+                  value: ex.id,
+                  label: ex.current_version?.title ?? ex.slug,
+                })),
+              ]}
+            />
+
+            <Select
+              ariaLabel="Filter by visibility"
+              value={visibilityFilter}
+              onValueChange={(val) => {
+                setVisibilityFilter(val)
+                setPage(1)
+              }}
+              options={[
+                { value: 'all', label: 'All visibility states' },
+                { value: 'released', label: 'Released' },
+                { value: 'pending_release', label: 'Pending Release' },
+                { value: 'withheld', label: 'Withheld' },
+              ]}
+            />
+          </div>
+        </CardBody>
+      </Card>
+
+      {resultsQuery.isLoading ? (
+        <div className="space-y-2">
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+        </div>
+      ) : resultsQuery.error || !resultsQuery.data ? (
+        <ErrorState error={resultsQuery.error} onRetry={() => void resultsQuery.refetch()} />
+      ) : resultsQuery.data.items.length === 0 ? (
+        <EmptyState
+          icon={<Award className="h-5 w-5" />}
+          title="No examination results found"
+          description="Evaluated student submissions appear here automatically once candidates finish attempts."
+        />
+      ) : (
+        <Card>
+          <CardBody className="p-0">
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Student</TableHeaderCell>
+                  <TableHeaderCell>Examination</TableHeaderCell>
+                  <TableHeaderCell>Score &amp; Outcome</TableHeaderCell>
+                  <TableHeaderCell>Visibility</TableHeaderCell>
+                  <TableHeaderCell>Submitted</TableHeaderCell>
+                  <TableHeaderCell className="text-right">Actions</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {resultsQuery.data.items.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <div className="font-medium text-ink">{row.student?.name ?? 'Student'}</div>
+                      <div className="text-xs text-ink-muted">{row.student?.email}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-ink">{row.exam?.title ?? 'Examination'}</div>
+                      <div className="text-xs text-ink-muted font-mono">
+                        Attempt #{row.attempt_number ?? 1} · v{row.exam?.version_number ?? 1}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-mono text-xs font-semibold text-ink tabular-nums">
+                        {row.score}/{row.total_marks} ({formatPercentage(Number(row.percentage))})
+                      </div>
+                      <div className="mt-1">
+                        <Badge tone={row.passed ? 'success' : 'danger'}>{row.passed ? 'Passed' : 'Failed'}</Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge tone={visibilityTone(row.visibility)}>{row.visibility.replace('_', ' ')}</Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-ink-muted">
+                      {formatDateTime(row.submitted_at, timezone)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => setDetailResultId(row.id)}>
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          Inspect
+                        </Button>
+                        {row.visibility !== 'released' && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              setReason('')
+                              setVisibilityModal({ result: row, action: 'release' })
+                            }}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Release
+                          </Button>
+                        )}
+                        {row.visibility !== 'withheld' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-danger hover:text-danger"
+                            onClick={() => {
+                              setReason('')
+                              setVisibilityModal({ result: row, action: 'withhold' })
+                            }}
+                          >
+                            <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                            Withhold
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <div className="p-4 border-t border-border">
+              <Pagination
+                page={resultsQuery.data.pagination.current_page}
+                lastPage={resultsQuery.data.pagination.last_page}
+                total={resultsQuery.data.pagination.total}
+                onPageChange={setPage}
+              />
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
+      <Dialog open={Boolean(detailResultId)} onOpenChange={(open) => !open && setDetailResultId(null)}>
+        <DialogContent
+          title="Attempt Evaluation Breakdown"
+          description="Immutable question snapshot and grading breakdown preserved at submission time."
+          className="max-w-2xl"
+        >
+          {detailQuery.isLoading ? (
+            <Skeleton className="h-48" />
+          ) : detailQuery.data ? (
+            <div className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-md bg-surface-subtle p-3 border border-border">
+                <div>
+                  <p className="text-xs text-ink-muted">Student</p>
+                  <p className="text-sm font-medium text-ink">{detailQuery.data.result.student?.name}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-ink-muted">Score</p>
+                  <p className="font-mono text-sm font-semibold text-ink">
+                    {detailQuery.data.result.score}/{detailQuery.data.result.total_marks}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-ink-muted">Accuracy</p>
+                  <p className="font-mono text-sm text-ink">
+                    {detailQuery.data.result.correct_count} right / {detailQuery.data.result.incorrect_count} wrong
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-ink-muted">Visibility</p>
+                  <Badge tone={visibilityTone(detailQuery.data.result.visibility)}>
+                    {detailQuery.data.result.visibility.replace('_', ' ')}
+                  </Badge>
+                </div>
+              </div>
+
+              {detailQuery.data.result.visibility_reason && (
+                <p className="text-xs text-ink-muted">
+                  Reason logged: <span className="text-ink">{detailQuery.data.result.visibility_reason}</span>
+                </p>
+              )}
+
+              <ul className="divide-y divide-border">
+                {detailQuery.data.breakdown.map((item) => (
+                  <li key={item.position} className="py-3 space-y-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-medium text-ink">
+                        <span className="font-mono text-xs text-ink-muted mr-2">Q{item.position}.</span>
+                        {item.question_text}
+                      </p>
+                      <Badge tone={item.is_correct ? 'success' : item.selected_option ? 'danger' : 'neutral'}>
+                        {item.marks_awarded} / {item.marks}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-ink-muted font-mono">
+                      Selected: {item.selected_option ?? 'Unanswered'} · Correct: {item.correct_answer}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(visibilityModal)} onOpenChange={(open) => !open && setVisibilityModal(null)}>
+        <DialogContent
+          title={visibilityModal?.action === 'release' ? 'Release Result' : 'Withhold Result'}
+          description="Visibility transitions are audited and require elevated sudo confirmation."
+        >
+          <form onSubmit={(e) => void handleVisibilitySubmit(e)} className="space-y-4">
+            <FormField
+              id="visibility-reason"
+              label="Governance Reason"
+              required
+              hint="Minimum 3 characters; recorded verbatim in the security audit log."
+            >
+              <Textarea
+                id="visibility-reason"
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={
+                  visibilityModal?.action === 'release'
+                    ? 'e.g., Grade moderation verified and approved.'
+                    : 'e.g., Pending academic integrity review.'
+                }
+              />
+            </FormField>
+
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setVisibilityModal(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant={visibilityModal?.action === 'withhold' ? 'danger' : 'primary'}
+                disabled={reason.trim().length < 3}
+                loading={submittingVisibility}
+              >
+                {visibilityModal?.action === 'release' ? 'Confirm Release' : 'Confirm Withhold'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {sudoModal}
+    </div>
+  )
+}

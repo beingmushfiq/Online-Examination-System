@@ -53,12 +53,13 @@ test.describe('Phase 1 Authentication & Authorization Workflows', () => {
       secret: OTPAuth.Secret.fromBase32(E2E_ADMIN_TOTP_SECRET),
     })
 
-    await page.getByLabel('Authenticator code').fill(totp.generate())
+    // Use next 30s TOTP slot (window +1) so prior suite admin logins never collide on replay cache.
+    await page.getByLabel('Authenticator code').fill(totp.generate({ timestamp: Date.now() + 30_000 }))
     await page.getByRole('button', { name: 'Verify and continue' }).click()
 
     await expect(page).toHaveURL(/\/admin$/)
     await expect(page.getByRole('heading', { name: 'Admin Studio' })).toBeVisible()
-    await expect(page.getByText('Verified', { exact: true })).toBeVisible()
+    await expect(page.getByText('Registered Students')).toBeVisible()
   })
 
   test('Authorization Guard: Student cannot access Admin Studio routes', async ({ page }) => {

@@ -4,7 +4,13 @@ import { Button } from './Button'
 
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-border bg-surface">
+    <div
+      role="region"
+      aria-label="Scrollable data table"
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Deque scrollable-region-focusable requires tabIndex=0 on overflow containers.
+      tabIndex={0}
+      className="w-full overflow-x-auto rounded-lg border border-border bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+    >
       <table className={cn('w-full border-collapse text-left text-sm', className)} {...props} />
     </div>
   )

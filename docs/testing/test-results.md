@@ -28,3 +28,14 @@
 | **Backend Static Analysis** | `.\vendor\bin\phpstan analyse --memory-limit=512M` | Larastan Level 6 | **PASS** | 128/128 files, 0 errors |
 | **OpenAPI 3.1 Spec Lint** | `npx --yes @redocly/cli lint docs/api/openapi.yaml` | Local | **PASS** | 0 errors, 0 warnings |
 | **GitHub Actions CI** | Run `47420756358` (`d937c72`) | Ubuntu + MySQL 8.0 + Redis 7 + PHP 8.4/8.5 + Node 22 + Chromium | **PASS** | All 5 jobs green: `Security & Spec Audits` (14s), `Backend PHP 8.4` (1m4s), `Backend PHP 8.5` (1m21s), `Frontend` (42s), `E2E & Accessibility` (1m47s) |
+
+## Phase 3 — Admin Studio & E2E Verification (2026-12-05)
+
+| Layer | Command | Environment | Result | Details |
+|---|---|---|---|---|
+| **Backend Pest Suite** | `php artisan test` | MySQL 8.0 (`oes_test`) + Redis (Predis) | **PASS** | **58 passed, 0 failed** (380 assertions, 10.18s) including `/api/v1/admin/dashboard` participation & score distribution coverage |
+| **Backend Formatting & Static Analysis** | `.\vendor\bin\pint --test` & `.\vendor\bin\phpstan analyse --memory-limit=512M` | PHP 8.5.5 / Larastan L6 | **PASS** | 0 formatting issues, 128/128 files clean |
+| **Frontend Lint & Typecheck** | `npm run lint` & `npm run typecheck` | ESLint flat + `jsx-a11y` + TS 5.9.3 | **PASS** | 0 errors, 0 warnings |
+| **Frontend Vitest + RTL + MSW** | `npm run test -- --run` | jsdom | **PASS** | **6 files, 20 tests passed, 0 failed** (including Admin Dashboard empty/metric states, Question Bank CRUD validation, 5-step Exam Builder publish, SudoModal retry on `SUDO_REQUIRED`) |
+| **Frontend Production Build** | `npm run build` | Vite 8.4.1 | **PASS** | Route-split lazy Admin Studio chunks built cleanly |
+| **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **8 passed, 0 failed** (`E2E-001`..`E2E-005`, `E2E-011`, `E2E-014`, Auth Guard + 9 `axe-core` WCAG 2.2 AA scans) |

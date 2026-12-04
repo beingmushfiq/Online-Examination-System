@@ -5,6 +5,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Phase 3 — Admin Studio
+- Enhanced `GET /api/v1/admin/dashboard` with live database-derived exam participation and score distribution buckets.
+- Built Admin Studio workspace: live Recharts dashboard with honest empty states, Category & Question Bank CRUD (search, category/difficulty/status filtering, archive/restore, conflict-safe delete), Examinations list & lifecycle controls (publish/close/reopen/archive, operational window settings, version history modal), and 5-step Exam Builder wizard with live computed marks & draft/published version editing.
+- Built Student Results inspection (question-by-question breakdown) & release/withhold governance, Student Account governance & Administrator provisioning, and Security Audit Log viewer, all integrated with automatic `SudoModal` re-authentication on `403 SUDO_REQUIRED`.
+- Route-split Admin Studio pages with `React.lazy()` and fixed WCAG 2.2 AA success contrast (`#0F6B56`) and keyboard-scrollable tables (`role="region"` + `tabIndex={0}`).
+- Added frontend integration tests (`AdminStudio.test.tsx`) and Playwright workflows (`E2E-004`, `E2E-005`, `E2E-011`, `E2E-014` + `axe-core` scans across all Admin routes).
+
 ### Phase 0 — Discovery & Architecture
 - Preserved original UML specification under `docs/uml/original/`.
 - Authored Mermaid recreations and extended diagrams for Use Case, Class, Sequence, and Activity views.

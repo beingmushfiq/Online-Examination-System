@@ -1,7 +1,7 @@
 # Project Status Tracker
 
 **Last Updated:** 2026-12-05  
-**Current Milestone:** Phase 2 Complete (Awaiting Phase 2 Review Gate before Phase 3)
+**Current Milestone:** Phase 3 Complete (Awaiting Phase 3 Review Gate before Phase 4)
 
 Allowed statuses: `Not started` | `In progress` | `Implemented` | `Tested` | `Verified` | `Blocked`
 
@@ -14,7 +14,7 @@ Allowed statuses: `Not started` | `In progress` | `Implemented` | `Tested` | `Ve
 | **Phase 2** | Full Schema & Models (Categories, Questions, Exams, Immutable Versions, Snapshots, Attempts, Answers, Results) | Verified | 11 migrations on MySQL 8.0 (`oes_dev`, `oes_test`) |
 | **Phase 2** | Pure & Transactional Domain Services (`ScoreCalculator`, `DeadlinePolicy`, `ExamAvailability`, `AttemptStartService`, `AnswerService`, `AttemptFinalizationService`, `AccountStatusService`, `ResultReleaseService`) | Verified | 58 Pest tests (376 assertions) pass including MySQL FK/unique/concurrency tests |
 | **Phase 2** | Policies, Form Requests, Separate Student/Admin Resources, Core REST Endpoints & OpenAPI 3.1 v0.2.0 | Verified | Redocly lint 0 errors, Larastan L6 128/128 files clean |
-| **Phase 3** | Admin Studio UI (Dashboard, Question Bank, 5-Step Builder, Versioning, Results, Students, Admins, Audit) | Not started | Next phase upon approval |
+| **Phase 3** | Admin Studio UI (Dashboard, Question Bank, 5-Step Builder, Versioning, Results, Students, Admins, Audit) | Verified | Recharts analytics, CRUD, Sudo governance, 20 Vitest + 8 Playwright E2E/axe tests green |
 | **Phase 4** | Student Portal UI (Dashboard, Catalogue, Instructions, Active Exam, Results, History, Notifications) | Not started | — |
 | **Phase 5** | Exam Engine Hardening (Resilience Drills, Multi-Tab BroadcastChannel, Offline Pending Queue) | Not started | — |
 | **Phase 6** | Advanced Features (CSV Import/Export, Results Export, Item Analytics, Ops Dashboard, Settings) | Not started | — |

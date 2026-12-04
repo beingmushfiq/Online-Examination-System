@@ -1,7 +1,8 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Link, Navigate } from 'react-router'
-import { Button, EmptyState, ErrorState } from '@/components/ui'
+import type { ReactNode } from 'react'
+import { Button, EmptyState, ErrorState, Skeleton } from '@/components/ui'
 import { AccountSecurityPage } from '@/features/account/AccountSecurityPage'
-import { AdminDashboardPage } from '@/features/admin/AdminDashboardPage'
 import { AdminShell } from '@/features/admin/AdminShell'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
@@ -14,6 +15,43 @@ import { LandingPage } from '@/features/public/LandingPage'
 import { StudentDashboardPage } from '@/features/student/StudentDashboardPage'
 import { StudentShell } from '@/features/student/StudentShell'
 import { GuestOnly, RequireAuth, RequireRole } from './guards'
+
+const AdminDashboardPage = lazy(() =>
+  import('@/features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
+)
+const QuestionBankPage = lazy(() =>
+  import('@/features/admin/QuestionBankPage').then((m) => ({ default: m.QuestionBankPage })),
+)
+const ExamsPage = lazy(() =>
+  import('@/features/admin/ExamsPage').then((m) => ({ default: m.ExamsPage })),
+)
+const ExamBuilderPage = lazy(() =>
+  import('@/features/admin/ExamBuilderPage').then((m) => ({ default: m.ExamBuilderPage })),
+)
+const ResultsPage = lazy(() =>
+  import('@/features/admin/ResultsPage').then((m) => ({ default: m.ResultsPage })),
+)
+const UsersGovernancePage = lazy(() =>
+  import('@/features/admin/UsersGovernancePage').then((m) => ({ default: m.UsersGovernancePage })),
+)
+const AuditLogsPage = lazy(() =>
+  import('@/features/admin/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })),
+)
+
+function LazyRoute({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-64" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  )
+}
 
 function ComingInLaterPhase({ title, phase }: { title: string; phase: number }) {
   return (
@@ -121,10 +159,70 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <AdminDashboardPage /> },
-      { path: 'questions', element: <ComingInLaterPhase title="Question Bank" phase={3} /> },
-      { path: 'exams', element: <ComingInLaterPhase title="Examination Builder" phase={3} /> },
-      { path: 'results', element: <ComingInLaterPhase title="Student Results & Accounts" phase={3} /> },
+      {
+        index: true,
+        element: (
+          <LazyRoute>
+            <AdminDashboardPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'questions',
+        element: (
+          <LazyRoute>
+            <QuestionBankPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'exams',
+        element: (
+          <LazyRoute>
+            <ExamsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'exams/new',
+        element: (
+          <LazyRoute>
+            <ExamBuilderPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'exams/:examId/builder',
+        element: (
+          <LazyRoute>
+            <ExamBuilderPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'results',
+        element: (
+          <LazyRoute>
+            <ResultsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'users',
+        element: (
+          <LazyRoute>
+            <UsersGovernancePage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'audit-logs',
+        element: (
+          <LazyRoute>
+            <AuditLogsPage />
+          </LazyRoute>
+        ),
+      },
     ],
   },
   ...(import.meta.env.DEV ? [{ path: '/_ui', element: <UiGalleryPage /> }] : []),

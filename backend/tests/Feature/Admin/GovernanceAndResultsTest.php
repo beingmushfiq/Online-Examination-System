@@ -151,4 +151,9 @@ test('admin provisions another admin under sudo and controls result visibility w
         'password' => 'AdminStrongPass99',
         'password_confirmation' => 'AdminStrongPass99',
     ])->assertCreated()->assertJsonPath('data.admin.role', UserRole::Admin->value);
+
+    $dashboard = $this->withHeaders(spaHeaders())->getJson('/api/v1/admin/dashboard')->assertOk();
+    expect($dashboard->json('data.metrics.total_attempts'))->toBe(1)
+        ->and($dashboard->json('data.participation'))->toHaveCount(1)
+        ->and($dashboard->json('data.score_distribution'))->toHaveCount(5);
 });

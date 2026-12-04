@@ -1,4 +1,12 @@
-import { BookMarked, FileSpreadsheet, LayoutDashboard, Shield, Users } from 'lucide-react'
+import {
+  Activity,
+  Award,
+  BookMarked,
+  FileSpreadsheet,
+  LayoutDashboard,
+  Shield,
+  Users,
+} from 'lucide-react'
 import { Outlet } from 'react-router'
 import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout'
 import type { NavItem } from '@/components/layout/WorkspaceLayout'
@@ -9,19 +17,26 @@ const adminNav: NavItem[] = [
     label: 'Question Bank',
     to: '/admin/questions',
     icon: <BookMarked className="h-4 w-4" aria-hidden="true" />,
-    badge: 'Phase 3',
   },
   {
     label: 'Examinations',
     to: '/admin/exams',
     icon: <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />,
-    badge: 'Phase 3',
   },
   {
-    label: 'Students & Results',
+    label: 'Results',
     to: '/admin/results',
+    icon: <Award className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    label: 'Students & Admins',
+    to: '/admin/users',
     icon: <Users className="h-4 w-4" aria-hidden="true" />,
-    badge: 'Phase 3',
+  },
+  {
+    label: 'Audit Logs',
+    to: '/admin/audit-logs',
+    icon: <Activity className="h-4 w-4" aria-hidden="true" />,
   },
   { label: 'Account & Security', to: '/account/security', icon: <Shield className="h-4 w-4" aria-hidden="true" /> },
 ]
