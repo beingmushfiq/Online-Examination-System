@@ -113,4 +113,36 @@ class User extends Authenticatable
     {
         return $this->hasMany(AuditLog::class, 'actor_id');
     }
+
+    /**
+     * @return HasMany<ExamAttempt, $this>
+     */
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(ExamAttempt::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<Result, $this>
+     */
+    public function results(): HasMany
+    {
+        return $this->hasMany(Result::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<Question, $this>
+     */
+    public function createdQuestions(): HasMany
+    {
+        return $this->hasMany(Question::class, 'created_by');
+    }
+
+    /**
+     * @return HasMany<Exam, $this>
+     */
+    public function createdExams(): HasMany
+    {
+        return $this->hasMany(Exam::class, 'created_by');
+    }
 }

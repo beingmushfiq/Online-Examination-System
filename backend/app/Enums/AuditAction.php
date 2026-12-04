@@ -22,7 +22,35 @@ enum AuditAction: string
     case AuthSudoConfirmed = 'auth.sudo.confirmed';
     case AuthSudoFailed = 'auth.sudo.failed';
     case AuthSessionRevoked = 'auth.session.revoked';
+
     case AccountAdminProvisioned = 'account.admin.provisioned';
     case AccountStatusChanged = 'account.status.changed';
     case AuthorizationDenied = 'authorization.denied';
+
+    case CategoryCreated = 'category.created';
+    case CategoryUpdated = 'category.updated';
+    case CategoryDeleted = 'category.deleted';
+
+    case QuestionCreated = 'question.created';
+    case QuestionUpdated = 'question.updated';
+    case QuestionArchived = 'question.archived';
+    case QuestionRestored = 'question.restored';
+    case QuestionDeleted = 'question.deleted';
+
+    case ExamCreated = 'exam.created';
+    case ExamDraftUpdated = 'exam.draft.updated';
+    case ExamOperationalUpdated = 'exam.operational.updated';
+    case ExamPublished = 'exam.published';
+    case ExamClosed = 'exam.closed';
+    case ExamReopened = 'exam.reopened';
+    case ExamArchived = 'exam.archived';
+
+    case AttemptStarted = 'attempt.started';
+    case AttemptSubmitted = 'attempt.submitted';
+    case AttemptAutoSubmitted = 'attempt.auto_submitted';
+    case AttemptVoided = 'attempt.voided';
+
+    case ResultCreated = 'result.created';
+    case ResultReleased = 'result.released';
+    case ResultWithheld = 'result.withheld';
 }

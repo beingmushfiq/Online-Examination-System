@@ -1,16 +1,24 @@
 <?php
 
-use App\Http\ApiResponse;
 use App\Http\Controllers\Api\V1\AccountController;
+use App\Http\Controllers\Api\V1\Admin\AdminCategoryController;
+use App\Http\Controllers\Api\V1\Admin\AdminDashboardController;
+use App\Http\Controllers\Api\V1\Admin\AdminExamController;
+use App\Http\Controllers\Api\V1\Admin\AdminQuestionController;
+use App\Http\Controllers\Api\V1\Admin\AdminResultController;
+use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\AdminProbeController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MfaController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\V1\Student\StudentAttemptController;
+use App\Http\Controllers\Api\V1\Student\StudentDashboardController;
+use App\Http\Controllers\Api\V1\Student\StudentExamController;
+use App\Http\Controllers\Api\V1\Student\StudentResultController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
-    // Public health probes (minimal non-sensitive responses)
+    // Public health probes
     Route::get('/health/live', [HealthController::class, 'live']);
     Route::get('/health/ready', [HealthController::class, 'ready']);
 
@@ -39,19 +47,73 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/me/mfa/recovery-codes', [MfaController::class, 'regenerateRecoveryCodes'])->middleware('sudo');
         Route::delete('/me/mfa', [MfaController::class, 'disable'])->middleware('sudo');
 
-        // Student Portal namespace (Phase 2 expands full routes)
+        // Student Portal API
         Route::prefix('student')->middleware(['role:student'])->group(function (): void {
-            Route::get('/ping', static fn (Request $request) => ApiResponse::success(
-                ['workspace' => 'student_portal', 'phase' => 1],
-                'Student access verified.',
-                request: $request,
-            ));
+            Route::get('/dashboard', [StudentDashboardController::class, 'index']);
+            Route::get('/exams', [StudentExamController::class, 'index']);
+            Route::get('/exams/{exam}', [StudentExamController::class, 'show']);
+            Route::post('/exams/{exam}/attempts', [StudentAttemptController::class, 'start']);
+
+            Route::get('/attempts/{attempt}', [StudentAttemptController::class, 'show']);
+            Route::post('/attempts/{attempt}/lease', [StudentAttemptController::class, 'acquireLease']);
+            Route::put('/attempts/{attempt}/lease', [StudentAttemptController::class, 'heartbeatLease']);
+            Route::put('/attempts/{attempt}/answers/{attemptQuestion}', [StudentAttemptController::class, 'saveAnswer'])
+                ->middleware('throttle:answer-save')
+                ->withoutMiddleware('throttle:api');
+            Route::post('/attempts/{attempt}/submit', [StudentAttemptController::class, 'submit']);
+
+            Route::get('/results', [StudentResultController::class, 'index']);
+            Route::get('/results/{result}', [StudentResultController::class, 'show']);
         });
 
-        // Admin Studio namespace (requires admin role + mandatory MFA when enabled)
+        // Admin Studio API (requires admin role + mandatory MFA when enabled)
         Route::prefix('admin')->middleware(['role:admin', 'mfa.required'])->group(function (): void {
             Route::get('/status', [AdminProbeController::class, 'status']);
             Route::post('/sudo-check', [AdminProbeController::class, 'sudoCheck'])->middleware('sudo');
+
+            Route::get('/dashboard', [AdminDashboardController::class, 'index']);
+            Route::get('/audit-logs', [AdminDashboardController::class, 'auditLogs']);
+
+            Route::get('/categories', [AdminCategoryController::class, 'index']);
+            Route::post('/categories', [AdminCategoryController::class, 'store']);
+            Route::put('/categories/{category}', [AdminCategoryController::class, 'update']);
+            Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
+
+            Route::get('/questions', [AdminQuestionController::class, 'index']);
+            Route::post('/questions', [AdminQuestionController::class, 'store']);
+            Route::get('/questions/{question}', [AdminQuestionController::class, 'show']);
+            Route::put('/questions/{question}', [AdminQuestionController::class, 'update']);
+            Route::delete('/questions/{question}', [AdminQuestionController::class, 'destroy']);
+            Route::post('/questions/{question}/archive', [AdminQuestionController::class, 'archive']);
+            Route::post('/questions/{question}/restore', [AdminQuestionController::class, 'restore']);
+
+            Route::get('/exams', [AdminExamController::class, 'index']);
+            Route::post('/exams', [AdminExamController::class, 'store']);
+            Route::get('/exams/{exam}', [AdminExamController::class, 'show']);
+            Route::put('/exams/{exam}', [AdminExamController::class, 'updateOperational']);
+            Route::get('/exams/{exam}/draft', [AdminExamController::class, 'getDraft']);
+            Route::put('/exams/{exam}/draft', [AdminExamController::class, 'updateDraft']);
+            Route::post('/exams/{exam}/publish', [AdminExamController::class, 'publish']);
+            Route::post('/exams/{exam}/close', [AdminExamController::class, 'close']);
+            Route::post('/exams/{exam}/reopen', [AdminExamController::class, 'reopen']);
+            Route::post('/exams/{exam}/archive', [AdminExamController::class, 'archive']);
+            Route::get('/exams/{exam}/versions', [AdminExamController::class, 'versions']);
+
+            Route::get('/results', [AdminResultController::class, 'index']);
+            Route::get('/results/{result}', [AdminResultController::class, 'show']);
+            Route::post('/results/{result}/release', [AdminResultController::class, 'release'])->middleware('sudo');
+            Route::post('/results/{result}/withhold', [AdminResultController::class, 'withhold'])->middleware('sudo');
+            Route::post('/attempts/{attempt}/void', [AdminResultController::class, 'voidAttempt'])->middleware('sudo');
+            Route::get('/reports/exams/{exam}', [AdminResultController::class, 'examReport']);
+
+            Route::get('/students', [AdminUserController::class, 'students']);
+            Route::get('/students/{user}', [AdminUserController::class, 'showStudent']);
+            Route::post('/students/{user}/suspend', [AdminUserController::class, 'suspend'])->middleware('sudo');
+            Route::post('/students/{user}/reactivate', [AdminUserController::class, 'reactivate'])->middleware('sudo');
+            Route::post('/students/{user}/deactivate', [AdminUserController::class, 'deactivate'])->middleware('sudo');
+
+            Route::get('/admins', [AdminUserController::class, 'admins']);
+            Route::post('/admins', [AdminUserController::class, 'createAdmin'])->middleware('sudo');
         });
     });
 });

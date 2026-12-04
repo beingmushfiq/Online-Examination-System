@@ -67,5 +67,14 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinutes(15, 10)->by($key);
         });
+
+        RateLimiter::for('answer-save', function (Request $request): Limit {
+            $attemptKey = (string) $request->route('attempt', 'unknown');
+            /** @var User|null $user */
+            $user = $request->user();
+            $userKey = $user !== null ? $user->public_id : (string) $request->ip();
+
+            return Limit::perMinute(120)->by($userKey.'|'.$attemptKey);
+        });
     }
 }

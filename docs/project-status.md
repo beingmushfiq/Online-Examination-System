@@ -1,7 +1,7 @@
 # Project Status Tracker
 
 **Last Updated:** 2026-12-05  
-**Current Milestone:** Phase 0 & Phase 1 Complete (Awaiting Phase 1 Review Gate before Phase 2)
+**Current Milestone:** Phase 2 Complete (Awaiting Phase 2 Review Gate before Phase 3)
 
 Allowed statuses: `Not started` | `In progress` | `Implemented` | `Tested` | `Verified` | `Blocked`
 
@@ -9,18 +9,14 @@ Allowed statuses: `Not started` | `In progress` | `Implemented` | `Tested` | `Ve
 
 | Phase | Feature / Deliverable | Status | Notes |
 |---|---|---|---|
-| **Phase 0** | UML Mermaid recreations & extended diagrams (`docs/uml/*`) | Verified | Original PDF preserved in `docs/uml/original/` |
-| **Phase 0** | Architecture, State Machines, Lifecycles, Data Integrity, ADRs 0001–0012 | Verified | `docs/architecture/*` |
-| **Phase 0** | Database Schema, OpenAPI 3.1 baseline (`docs/api/openapi.yaml`), Traceability | Verified | Redocly lint: 0 errors, 0 warnings |
-| **Phase 0** | Threat Model (15 threats), Security Requirements, Test Strategy, Privacy, Ops baselines | Verified | `docs/security/*`, `docs/testing/*`, `docs/operations/*` |
-| **Phase 1** | Monorepo, GitHub Repo & Multi-Job CI Pipeline (`.github/workflows/ci.yml`) | Verified | GitHub Actions Run `47417027761` passed across all 5 jobs (`backend` PHP 8.4 & 8.5, `frontend`, `e2e`, `security`) |
-| **Phase 1** | Backend Auth, Sanctum SPA, Admin TOTP MFA, Sudo Mode, Sessions, Audit Logs, `oes:admin:create` | Verified | 36 Pest tests (157 assertions), Pint & Larastan L6 pass |
-| **Phase 1** | Frontend Editorial Design System, 19 Radix UI Primitives, Auth/MFA/Security UI & Shells | Verified | ESLint, TS strict, 16 Vitest tests, Vite build pass; Student/Admin dashboard data awaits Phase 2–4 (marked partial) |
-| **Phase 1** | Playwright E2E-001, E2E-002, E2E-003, Role Guard & `axe-core` WCAG 2.2 AA Baseline | Verified | 7/7 Playwright tests pass against live Laravel (`oes_e2e`) |
-| **Phase 2** | Full Schema, Models, Scoring & Exam Engine Services, Core REST API | Not started | Next phase upon approval |
-| **Phase 3** | Admin Studio (Dashboard, Questions, 5-Step Builder, Results, Users, Audit) | Not started | — |
-| **Phase 4** | Student Portal (Dashboard, Catalogue, Active Exam, Results, History) | Not started | — |
-| **Phase 5** | Exam Engine Hardening (Jobs, Lease+Revision, Offline Recovery, Resilience) | Not started | — |
-| **Phase 6** | Advanced Features (CSV Import/Export, Analytics, Ops Dashboard, Settings) | Not started | — |
+| **Phase 0** | UML Mermaid recreations, Architecture, State Machines, ADRs 0001–0012, Security & Test Baselines | Verified | Complete baseline under `docs/` |
+| **Phase 1** | Monorepo, GitHub Repo, Multi-Job CI, Auth/MFA/Sudo, Editorial Design System, E2E-001..003 | Verified | CI green across all jobs |
+| **Phase 2** | Full Schema & Models (Categories, Questions, Exams, Immutable Versions, Snapshots, Attempts, Answers, Results) | Verified | 11 migrations on MySQL 8.0 (`oes_dev`, `oes_test`) |
+| **Phase 2** | Pure & Transactional Domain Services (`ScoreCalculator`, `DeadlinePolicy`, `ExamAvailability`, `AttemptStartService`, `AnswerService`, `AttemptFinalizationService`, `AccountStatusService`, `ResultReleaseService`) | Verified | 58 Pest tests (376 assertions) pass including MySQL FK/unique/concurrency tests |
+| **Phase 2** | Policies, Form Requests, Separate Student/Admin Resources, Core REST Endpoints & OpenAPI 3.1 v0.2.0 | Verified | Redocly lint 0 errors, Larastan L6 128/128 files clean |
+| **Phase 3** | Admin Studio UI (Dashboard, Question Bank, 5-Step Builder, Versioning, Results, Students, Admins, Audit) | Not started | Next phase upon approval |
+| **Phase 4** | Student Portal UI (Dashboard, Catalogue, Instructions, Active Exam, Results, History, Notifications) | Not started | — |
+| **Phase 5** | Exam Engine Hardening (Resilience Drills, Multi-Tab BroadcastChannel, Offline Pending Queue) | Not started | — |
+| **Phase 6** | Advanced Features (CSV Import/Export, Results Export, Item Analytics, Ops Dashboard, Settings) | Not started | — |
 | **Phase 7** | Dark Theme, WCAG 2.2 AA Audit, Visual Regression, k6, ZAP, Backup Drill | Not started | — |
 | **Phase 8** | VPS Deployment, Academic Report (DOCX/PDF), Viva Prep | Not started | — |

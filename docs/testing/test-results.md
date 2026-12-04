@@ -17,3 +17,13 @@
 | **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **7 passed, 0 failed** (E2E-001, E2E-002, E2E-003, Auth Guard, 3 `axe-core` WCAG 2.2 AA scans) |
 | **Dependency & Spec Audits** | `composer validate --strict`, `composer audit`, `npm audit --audit-level=high`, `@redocly/cli lint docs/api/openapi.yaml` | Local | **PASS** | 0 advisories, 0 high/critical npm vulns, 0 OpenAPI errors/warnings |
 | **GitHub Actions CI** | Run `47417027761` (`0cde9cb`) | Ubuntu + MySQL 8.0 + Redis 7 + PHP 8.4/8.5 + Node 22 + Chromium | **PASS** | All 5 jobs green: `Security & Spec Audits` (19s), `Backend PHP 8.4` (1m2s), `Backend PHP 8.5` (1m4s), `Frontend` (48s), `E2E & Accessibility` (2m6s) |
+
+## Phase 2 — Database & Backend Core Verification (2026-12-05)
+
+| Layer | Command | Environment | Result | Details |
+|---|---|---|---|---|
+| **Backend Migrations & Seed** | `php artisan migrate:fresh --seed --env=local` | MySQL 8.0 (`oes_dev`) | **PASS** | All 11 migrations + 3 users, 3 categories, 6 questions, 1 published CSE exam |
+| **Backend Pest Suite (Unit + Feature + Security + Integration)** | `php artisan test` | MySQL 8.0 (`oes_test`) + Redis (Predis) | **PASS** | **58 passed, 0 failed** (376 assertions, 10.65s); includes boundary tests, answer-key isolation, full endpoint authz, and 2-connection MySQL locking/FK/unique tests via `DatabaseTruncation` |
+| **Backend Formatting** | `.\vendor\bin\pint --test` | PHP 8.5.5 | **PASS** | 0 formatting issues |
+| **Backend Static Analysis** | `.\vendor\bin\phpstan analyse --memory-limit=512M` | Larastan Level 6 | **PASS** | 128/128 files, 0 errors |
+| **OpenAPI 3.1 Spec Lint** | `npx --yes @redocly/cli lint docs/api/openapi.yaml` | Local | **PASS** | 0 errors, 0 warnings |

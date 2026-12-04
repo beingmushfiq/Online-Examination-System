@@ -52,7 +52,7 @@ test('role boundaries allow admins on admin routes and deny student-only routes'
 
     $this->actingAs($admin, 'web');
     $this->withHeaders(spaHeaders())->getJson('/api/v1/admin/status')->assertOk();
-    $this->withHeaders(spaHeaders())->getJson('/api/v1/student/ping')->assertStatus(403);
+    $this->withHeaders(spaHeaders())->getJson('/api/v1/student/dashboard')->assertStatus(403);
 });
 
 test('audit logs are strictly append-only', function (): void {

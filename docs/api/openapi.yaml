@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
   title: Online Examination System API
-  version: 0.1.0
+  version: 0.2.0
   license:
     name: Academic Project License (All Rights Reserved)
     identifier: LicenseRef-Academic
   description: >
-    JSON REST API for the Online Examination System. Phase 1 specifies Health,
-    Authentication, MFA, Sudo Mode, Profile, and Active Session endpoints.
-    Phases 2-6 extend this specification as each endpoint is implemented.
+    JSON REST API for the Online Examination System. Phase 2 adds complete
+    Student Portal and Admin Studio examination, question, attempt, scoring,
+    result governance, account management, and audit endpoints.
 servers:
   - url: https://api.oes.internal/api/v1
     description: API Base URL (override via VITE_API_URL per environment)
@@ -21,6 +21,10 @@ tags:
     description: Authenticated user profile, password, sudo confirmation, and sessions
   - name: MFA
     description: TOTP multi-factor authentication enrollment and challenges
+  - name: Student
+    description: Student dashboard, exam catalogue, active attempts, answers, and results
+  - name: Admin
+    description: Admin dashboard, categories, questions, versioned exams, results, governance, and audit logs
 components:
   securitySchemes:
     sanctumSession:
@@ -38,6 +42,13 @@ components:
         server_time:
           type: string
           format: date-time
+        pagination:
+          type: object
+          properties:
+            current_page: { type: integer }
+            per_page: { type: integer }
+            total: { type: integer }
+            last_page: { type: integer }
     ErrorResponse:
       type: object
       required: [success, message, code, meta]
@@ -61,57 +72,31 @@ components:
       type: object
       required: [id, name, email, role, status, mfa_enabled, mfa_required, sudo_active, display_timezone]
       properties:
-        id:
-          type: string
-          description: ULID public identifier
-        name:
-          type: string
-        email:
-          type: string
-          format: email
-        role:
-          type: string
-          enum: [student, admin]
-        status:
-          type: string
-          enum: [pending_verification, active, suspended, deactivated]
-        mfa_enabled:
-          type: boolean
-        mfa_required:
-          type: boolean
-        mfa_enrollment_required:
-          type: boolean
-        mfa_recovery_codes_remaining:
-          type: integer
-        sudo_active:
-          type: boolean
-        sudo_expires_at:
-          type: [string, 'null']
-          format: date-time
-        display_timezone:
-          type: string
-        last_login_at:
-          type: [string, 'null']
-          format: date-time
-        created_at:
-          type: string
-          format: date-time
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [student, admin] }
+        status: { type: string, enum: [pending_verification, active, suspended, deactivated] }
+        mfa_enabled: { type: boolean }
+        mfa_required: { type: boolean }
+        mfa_enrollment_required: { type: boolean }
+        mfa_recovery_codes_remaining: { type: integer }
+        sudo_active: { type: boolean }
+        sudo_expires_at: { type: [string, 'null'], format: date-time }
+        display_timezone: { type: string }
+        last_login_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
     UserEnvelope:
       type: object
       required: [success, message, data, meta]
       properties:
-        success:
-          type: boolean
-          const: true
-        message:
-          type: string
+        success: { type: boolean, const: true }
+        message: { type: string }
         data:
           type: object
           properties:
-            user:
-              $ref: '#/components/schemas/UserProfile'
-        meta:
-          $ref: '#/components/schemas/Meta'
+            user: { $ref: '#/components/schemas/UserProfile' }
+        meta: { $ref: '#/components/schemas/Meta' }
 paths:
   /health/live:
     get:
@@ -120,10 +105,8 @@ paths:
       operationId: healthLive
       security: []
       responses:
-        '200':
-          description: Application process is alive
-        '429':
-          description: Rate limited
+        '200': { description: Application process is alive }
+        '429': { description: Rate limited }
   /health/ready:
     get:
       tags: [Health]
@@ -131,12 +114,9 @@ paths:
       operationId: healthReady
       security: []
       responses:
-        '200':
-          description: Dependencies reachable
-        '429':
-          description: Rate limited
-        '503':
-          description: Dependency unavailable
+        '200': { description: Dependencies reachable }
+        '429': { description: Rate limited }
+        '503': { description: Dependency unavailable }
   /auth/register:
     post:
       tags: [Auth]
@@ -151,31 +131,21 @@ paths:
               type: object
               required: [name, email, password, password_confirmation]
               properties:
-                name:
-                  type: string
-                email:
-                  type: string
-                  format: email
-                password:
-                  type: string
-                  minLength: 10
-                password_confirmation:
-                  type: string
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 10 }
+                password_confirmation: { type: string }
       responses:
         '201':
           description: Student registered and authenticated
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/UserEnvelope'
+              schema: { $ref: '#/components/schemas/UserEnvelope' }
         '422':
           description: Validation error
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '429':
-          description: Rate limited
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
   /auth/login:
     post:
       tags: [Auth]
@@ -190,302 +160,644 @@ paths:
               type: object
               required: [email, password]
               properties:
-                email:
-                  type: string
-                  format: email
-                password:
-                  type: string
-                remember:
-                  type: boolean
+                email: { type: string, format: email }
+                password: { type: string }
+                remember: { type: boolean }
       responses:
-        '200':
-          description: Authenticated or MFA challenge required
-        '401':
-          description: Invalid credentials
-        '403':
-          description: Account suspended or deactivated
-        '429':
-          description: Rate limited or progressive lockout
+        '200': { description: Authenticated or MFA challenge required }
+        '401': { description: Invalid credentials }
+        '403': { description: Account suspended or deactivated }
+        '429': { description: Rate limited or progressive lockout }
   /auth/mfa/challenge:
     post:
       tags: [MFA]
       summary: Complete TOTP or recovery code MFA challenge
       operationId: authMfaChallenge
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                code:
-                  type: string
-                recovery_code:
-                  type: string
       responses:
-        '200':
-          description: MFA verified and session promoted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserEnvelope'
-        '401':
-          description: No pending MFA session or invalid code
-        '429':
-          description: Rate limited
+        '200': { description: MFA verified }
+        '401': { description: Invalid or expired challenge }
   /auth/logout:
     post:
       tags: [Auth]
       summary: Invalidate current session
       operationId: authLogout
-      security:
-        - sanctumSession: []
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: Logged out
-        '401':
-          description: Unauthenticated
+        '200': { description: Logged out }
+        '401': { description: Unauthenticated }
   /auth/forgot-password:
     post:
       tags: [Auth]
-      summary: Request password reset email (generic response)
+      summary: Request password reset email
       operationId: authForgotPassword
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email]
-              properties:
-                email:
-                  type: string
-                  format: email
       responses:
-        '200':
-          description: Generic confirmation message
-        '422':
-          description: Invalid email format
-        '429':
-          description: Rate limited
+        '200': { description: Generic confirmation }
+        '422': { description: Validation error }
   /auth/reset-password:
     post:
       tags: [Auth]
       summary: Reset password with emailed token
       operationId: authResetPassword
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [token, email, password, password_confirmation]
-              properties:
-                token:
-                  type: string
-                email:
-                  type: string
-                  format: email
-                password:
-                  type: string
-                password_confirmation:
-                  type: string
       responses:
-        '200':
-          description: Password reset and all existing sessions revoked
-        '422':
-          description: Invalid token or validation error
+        '200': { description: Password reset }
+        '422': { description: Invalid token or password }
   /me:
     get:
       tags: [Account]
-      summary: Get currently authenticated user and runtime metadata
+      summary: Get authenticated user profile
       operationId: getMe
-      security:
-        - sanctumSession: []
+      security: [{ sanctumSession: [] }]
       responses:
         '200':
-          description: Authenticated user profile
+          description: User profile
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/UserEnvelope'
-        '401':
-          description: Unauthenticated
+              schema: { $ref: '#/components/schemas/UserEnvelope' }
+        '401': { description: Unauthenticated }
   /me/profile:
     put:
       tags: [Account]
       summary: Update authenticated user name
       operationId: updateProfile
-      security:
-        - sanctumSession: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name]
-              properties:
-                name:
-                  type: string
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: Profile updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserEnvelope'
-        '422':
-          description: Validation error
+        '200': { description: Updated }
+        '422': { description: Validation error }
   /me/password:
     put:
       tags: [Account]
-      summary: Update password and revoke all other sessions
+      summary: Update password and revoke other sessions
       operationId: updatePassword
-      security:
-        - sanctumSession: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [current_password, password, password_confirmation]
-              properties:
-                current_password:
-                  type: string
-                password:
-                  type: string
-                password_confirmation:
-                  type: string
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: Password updated
-        '422':
-          description: Validation error
+        '200': { description: Updated }
+        '422': { description: Validation error }
   /me/confirm-access:
     post:
       tags: [Account]
-      summary: Establish 15-minute sudo mode for sensitive operations
+      summary: Establish 15-minute sudo mode
       operationId: confirmAccess
-      security:
-        - sanctumSession: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [password]
-              properties:
-                password:
-                  type: string
-                totp_code:
-                  type: string
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: Sudo mode active
-        '422':
-          description: Invalid password or TOTP code
+        '200': { description: Sudo active }
+        '422': { description: Invalid credentials }
   /me/mfa:
     get:
       tags: [MFA]
-      summary: Get MFA enrollment status
+      summary: Get MFA status
       operationId: getMfaStatus
-      security:
-        - sanctumSession: []
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: MFA status
-        '401':
-          description: Unauthenticated
+        '200': { description: MFA status }
+        '401': { description: Unauthenticated }
     delete:
       tags: [MFA]
-      summary: Disable MFA (blocked if required for admin role)
+      summary: Disable MFA (requires sudo)
       operationId: disableMfa
-      security:
-        - sanctumSession: []
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: MFA disabled
-        '403':
-          description: Sudo required or MFA mandatory for role
+        '200': { description: Disabled }
+        '403': { description: Forbidden or sudo required }
   /me/mfa/enroll:
     post:
       tags: [MFA]
-      summary: Start TOTP enrollment (generates secret and QR SVG)
+      summary: Begin TOTP enrollment
       operationId: enrollMfa
-      security:
-        - sanctumSession: []
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: Pending TOTP secret and QR SVG
-        '409':
-          description: Already enrolled
+        '200': { description: QR SVG and secret }
+        '409': { description: Already enrolled }
   /me/mfa/confirm:
     post:
       tags: [MFA]
-      summary: Confirm TOTP enrollment and issue 10 recovery codes
+      summary: Confirm TOTP enrollment
       operationId: confirmMfa
-      security:
-        - sanctumSession: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              properties:
-                code:
-                  type: string
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: MFA confirmed and single-display recovery codes returned
-        '422':
-          description: Invalid authenticator code
+        '200': { description: Enabled with recovery codes }
+        '422': { description: Invalid code }
   /me/mfa/recovery-codes:
     post:
       tags: [MFA]
-      summary: Regenerate 10 single-use recovery codes (requires sudo)
+      summary: Regenerate recovery codes (requires sudo)
       operationId: regenerateRecoveryCodes
-      security:
-        - sanctumSession: []
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: New recovery codes returned once
-        '403':
-          description: Sudo confirmation required
+        '200': { description: Regenerated }
+        '403': { description: Sudo required }
   /me/sessions:
     get:
       tags: [Account]
-      summary: List active database sessions for the authenticated user
+      summary: List active sessions
       operationId: listSessions
-      security:
-        - sanctumSession: []
+      security: [{ sanctumSession: [] }]
       responses:
-        '200':
-          description: Active sessions list
-        '401':
-          description: Unauthenticated
+        '200': { description: Sessions list }
+        '401': { description: Unauthenticated }
   /me/sessions/{sessionId}:
     delete:
       tags: [Account]
-      summary: Revoke one of the authenticated user's sessions
+      summary: Revoke session
       operationId: revokeSession
-      security:
-        - sanctumSession: []
+      security: [{ sanctumSession: [] }]
       parameters:
         - name: sessionId
           in: path
           required: true
-          schema:
-            type: string
+          schema: { type: string }
       responses:
-        '200':
-          description: Session revoked
-        '404':
-          description: Session not found or not owned by user
+        '200': { description: Revoked }
+        '404': { description: Not found }
+  /student/dashboard:
+    get:
+      tags: [Student]
+      summary: Student dashboard summary and recent attempts/results
+      operationId: studentDashboard
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Dashboard loaded }
+        '403': { description: Forbidden }
+  /student/exams:
+    get:
+      tags: [Student]
+      summary: List published examinations for students
+      operationId: studentExams
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Paginated exams }
+        '403': { description: Forbidden }
+  /student/exams/{exam}:
+    get:
+      tags: [Student]
+      summary: View examination details and instructions
+      operationId: studentExamShow
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Exam details }
+        '403': { description: Forbidden }
+  /student/exams/{exam}/attempts:
+    post:
+      tags: [Student]
+      summary: Start a new attempt or resume an active attempt
+      operationId: studentStartAttempt
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Active attempt resumed }
+        '201': { description: New attempt started }
+        '409': { description: Unavailable or max attempts reached }
+  /student/attempts/{attempt}:
+    get:
+      tags: [Student]
+      summary: Retrieve student's attempt state (no answer keys)
+      operationId: studentAttemptShow
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: attempt, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Attempt retrieved }
+        '403': { description: Forbidden }
+  /student/attempts/{attempt}/lease:
+    post:
+      tags: [Student]
+      summary: Acquire or take over active-tab interaction lease
+      operationId: studentAcquireLease
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: attempt, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Lease acquired }
+        '409': { description: Lease held or attempt finalized }
+    put:
+      tags: [Student]
+      summary: Renew active-tab interaction lease heartbeat
+      operationId: studentHeartbeatLease
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: attempt, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Lease renewed }
+        '409': { description: Lease lost or attempt finalized }
+  /student/attempts/{attempt}/answers/{attemptQuestion}:
+    put:
+      tags: [Student]
+      summary: Save or clear an MCQ selection with lease and revision verification
+      operationId: studentSaveAnswer
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: attempt, in: path, required: true, schema: { type: string } }
+        - { name: attemptQuestion, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Answer saved }
+        '409': { description: "Answer conflict or lease lost or expired or finalized" }
+  /student/attempts/{attempt}/submit:
+    post:
+      tags: [Student]
+      summary: Submit attempt atomically and generate score/result
+      operationId: studentSubmitAttempt
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: attempt, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Finalized result (idempotent) }
+        '403': { description: Forbidden }
+  /student/results:
+    get:
+      tags: [Student]
+      summary: List student's examination results
+      operationId: studentResults
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Paginated results }
+        '403': { description: Forbidden }
+  /student/results/{result}:
+    get:
+      tags: [Student]
+      summary: View specific student result (respects visibility & answer-key policy)
+      operationId: studentResultShow
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: result, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Result details }
+        '403': { description: Forbidden }
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      summary: Admin dashboard DB metrics, recent results, and recent audit entries
+      operationId: adminDashboard
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Metrics loaded }
+        '403': { description: Forbidden }
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: Paginated administrative and security audit trail
+      operationId: adminAuditLogs
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Audit logs retrieved }
+        '403': { description: Forbidden }
+  /admin/categories:
+    get:
+      tags: [Admin]
+      summary: List question categories
+      operationId: adminCategoriesIndex
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Categories retrieved }
+        '403': { description: Forbidden }
+    post:
+      tags: [Admin]
+      summary: Create question category
+      operationId: adminCategoriesStore
+      security: [{ sanctumSession: [] }]
+      responses:
+        '201': { description: Created }
+        '422': { description: Validation error }
+  /admin/categories/{category}:
+    put:
+      tags: [Admin]
+      summary: Update category
+      operationId: adminCategoriesUpdate
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated }
+        '422': { description: Validation error }
+    delete:
+      tags: [Admin]
+      summary: Delete unreferenced category
+      operationId: adminCategoriesDelete
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: category, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Deleted }
+        '409': { description: Referenced by questions }
+  /admin/questions:
+    get:
+      tags: [Admin]
+      summary: Paginated question bank with filters
+      operationId: adminQuestionsIndex
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Questions retrieved }
+        '403': { description: Forbidden }
+    post:
+      tags: [Admin]
+      summary: Create MCQ question
+      operationId: adminQuestionsStore
+      security: [{ sanctumSession: [] }]
+      responses:
+        '201': { description: Created }
+        '422': { description: Validation error }
+  /admin/questions/{question}:
+    get:
+      tags: [Admin]
+      summary: Get question details
+      operationId: adminQuestionsShow
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: question, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Question retrieved }
+        '404': { description: Not found }
+    put:
+      tags: [Admin]
+      summary: Update question
+      operationId: adminQuestionsUpdate
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: question, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated }
+        '422': { description: Validation error }
+    delete:
+      tags: [Admin]
+      summary: Delete unreferenced question (rejects if used by exam versions)
+      operationId: adminQuestionsDelete
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: question, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Deleted }
+        '409': { description: Referenced; must archive }
+  /admin/questions/{question}/archive:
+    post:
+      tags: [Admin]
+      summary: Archive question
+      operationId: adminQuestionsArchive
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: question, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Archived }
+        '404': { description: Not found }
+  /admin/questions/{question}/restore:
+    post:
+      tags: [Admin]
+      summary: Restore archived question to active
+      operationId: adminQuestionsRestore
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: question, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Restored }
+        '404': { description: Not found }
+  /admin/exams:
+    get:
+      tags: [Admin]
+      summary: List examinations
+      operationId: adminExamsIndex
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Exams retrieved }
+        '403': { description: Forbidden }
+    post:
+      tags: [Admin]
+      summary: Create examination with v1 draft
+      operationId: adminExamsStore
+      security: [{ sanctumSession: [] }]
+      responses:
+        '201': { description: Created }
+        '422': { description: Validation error }
+  /admin/exams/{exam}:
+    get:
+      tags: [Admin]
+      summary: Show examination with versions
+      operationId: adminExamsShow
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Exam retrieved }
+        '404': { description: Not found }
+    put:
+      tags: [Admin]
+      summary: Update operational availability settings
+      operationId: adminExamsUpdateOperational
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated }
+        '422': { description: Validation error }
+  /admin/exams/{exam}/draft:
+    get:
+      tags: [Admin]
+      summary: Get or create draft version for editing
+      operationId: adminExamsGetDraft
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Draft retrieved }
+        '409': { description: Exam archived }
+    put:
+      tags: [Admin]
+      summary: Update draft version metadata and questions
+      operationId: adminExamsUpdateDraft
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Draft updated }
+        '422': { description: Validation error }
+  /admin/exams/{exam}/publish:
+    post:
+      tags: [Admin]
+      summary: Validate, snapshot questions, and publish draft version
+      operationId: adminExamsPublish
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Published }
+        '422': { description: Invalid or empty draft }
+  /admin/exams/{exam}/close:
+    post:
+      tags: [Admin]
+      summary: Manually close published examination to new starts
+      operationId: adminExamsClose
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Closed }
+        '409': { description: Invalid state transition }
+  /admin/exams/{exam}/reopen:
+    post:
+      tags: [Admin]
+      summary: Reopen closed examination
+      operationId: adminExamsReopen
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Reopened }
+        '409': { description: Invalid state transition }
+  /admin/exams/{exam}/archive:
+    post:
+      tags: [Admin]
+      summary: Archive examination
+      operationId: adminExamsArchive
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Archived }
+        '409': { description: Invalid state transition }
+  /admin/exams/{exam}/versions:
+    get:
+      tags: [Admin]
+      summary: List all versions for an examination
+      operationId: adminExamsVersions
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Versions retrieved }
+        '404': { description: Not found }
+  /admin/results:
+    get:
+      tags: [Admin]
+      summary: List and filter student results
+      operationId: adminResultsIndex
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Results retrieved }
+        '403': { description: Forbidden }
+  /admin/results/{result}:
+    get:
+      tags: [Admin]
+      summary: Inspect student result and answer breakdown
+      operationId: adminResultsShow
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: result, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Result breakdown }
+        '404': { description: Not found }
+  /admin/results/{result}/release:
+    post:
+      tags: [Admin]
+      summary: Release a pending or withheld result (requires sudo + reason)
+      operationId: adminResultsRelease
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: result, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Released }
+        '403': { description: Sudo required }
+  /admin/results/{result}/withhold:
+    post:
+      tags: [Admin]
+      summary: Withhold a released result (requires sudo + reason)
+      operationId: adminResultsWithhold
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: result, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Withheld }
+        '403': { description: Sudo required }
+  /admin/attempts/{attempt}/void:
+    post:
+      tags: [Admin]
+      summary: Void an in-progress attempt (requires sudo + reason)
+      operationId: adminAttemptsVoid
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: attempt, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Voided }
+        '403': { description: Sudo required }
+  /admin/reports/exams/{exam}:
+    get:
+      tags: [Admin]
+      summary: Exam summary statistics
+      operationId: adminExamReport
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: exam, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Report loaded }
+        '404': { description: Not found }
+  /admin/students:
+    get:
+      tags: [Admin]
+      summary: List student accounts
+      operationId: adminStudentsIndex
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Students retrieved }
+        '403': { description: Forbidden }
+  /admin/students/{user}:
+    get:
+      tags: [Admin]
+      summary: Show student profile and attempt history
+      operationId: adminStudentsShow
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Student profile }
+        '404': { description: Not found }
+  /admin/students/{user}/suspend:
+    post:
+      tags: [Admin]
+      summary: Suspend student, revoke sessions, void active attempts (sudo + reason)
+      operationId: adminStudentsSuspend
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Suspended }
+        '403': { description: Sudo required }
+  /admin/students/{user}/reactivate:
+    post:
+      tags: [Admin]
+      summary: Reactivate suspended student (sudo + reason)
+      operationId: adminStudentsReactivate
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Reactivated }
+        '403': { description: Sudo required }
+  /admin/students/{user}/deactivate:
+    post:
+      tags: [Admin]
+      summary: Permanently deactivate student account (sudo + reason)
+      operationId: adminStudentsDeactivate
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Deactivated }
+        '403': { description: Sudo required }
+  /admin/admins:
+    get:
+      tags: [Admin]
+      summary: List administrators
+      operationId: adminAdminsIndex
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Admins retrieved }
+        '403': { description: Forbidden }
+    post:
+      tags: [Admin]
+      summary: Provision new administrator (requires sudo)
+      operationId: adminAdminsCreate
+      security: [{ sanctumSession: [] }]
+      responses:
+        '201': { description: Provisioned }
+        '403': { description: Sudo required }

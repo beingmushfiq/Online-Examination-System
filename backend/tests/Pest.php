@@ -9,7 +9,19 @@ pest()->extend(TestCase::class)
     ->beforeEach(function (): void {
         Cache::flush();
     })
-    ->in('Feature');
+    ->in(
+        'Feature/Account',
+        'Feature/Admin',
+        'Feature/Auth',
+        'Feature/Security',
+        'Feature/Student',
+    );
+
+pest()->extend(TestCase::class)
+    ->beforeEach(function (): void {
+        Cache::flush();
+    })
+    ->in('Feature/Integration');
 
 pest()->extend(TestCase::class)->in('Unit');
 
