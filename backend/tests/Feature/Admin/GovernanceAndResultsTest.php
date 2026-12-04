@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 test('suspending a student requires sudo, revokes sessions, and voids active attempts without consuming quota', function (): void {
     $admin = User::factory()->admin()->create(['password' => 'AdminPass123']);
-    $student = User::factory()->create(['password' => 'StudentPass123']);
+    $student = User::factory()->create(['password' => 'TestPass1234']);
     $cat = Category::factory()->create();
     $q = Question::factory()->create(['category_id' => $cat->id, 'created_by' => $admin->id, 'correct_answer' => 'A']);
 
@@ -32,7 +32,7 @@ test('suspending a student requires sudo, revokes sessions, and voids active att
     // Student starts attempt via real login and holds an extra DB session
     $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
         'email' => $student->email,
-        'password' => 'StudentPass123',
+        'password' => 'TestPass1234',
     ])->assertOk();
 
     $start = $this->withHeaders(spaHeaders())->postJson("/api/v1/student/exams/{$exam->public_id}/attempts")
@@ -86,7 +86,7 @@ test('suspending a student requires sudo, revokes sessions, and voids active att
 
     $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
         'email' => $student->email,
-        'password' => 'StudentPass123',
+        'password' => 'TestPass1234',
     ])->assertOk();
 
     $this->withHeaders(spaHeaders())->postJson("/api/v1/student/exams/{$exam->public_id}/attempts")
@@ -96,7 +96,7 @@ test('suspending a student requires sudo, revokes sessions, and voids active att
 
 test('admin provisions another admin under sudo and controls result visibility without mutating score', function (): void {
     $admin = User::factory()->admin()->create(['password' => 'AdminPass123']);
-    $student = User::factory()->create(['password' => 'StudentPass123']);
+    $student = User::factory()->create(['password' => 'TestPass1234']);
     $cat = Category::factory()->create();
     $q = Question::factory()->create(['category_id' => $cat->id, 'created_by' => $admin->id, 'correct_answer' => 'C']);
 
@@ -110,7 +110,7 @@ test('admin provisions another admin under sudo and controls result visibility w
 
     $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
         'email' => $student->email,
-        'password' => 'StudentPass123',
+        'password' => 'TestPass1234',
     ])->assertOk();
 
     $start = $this->withHeaders(spaHeaders())->postJson("/api/v1/student/exams/{$exam->public_id}/attempts")->assertCreated();
