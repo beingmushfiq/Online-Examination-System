@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios, { AxiosError } from 'axios'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -91,7 +91,30 @@ describe('API client security & resilience', () => {
 
   it('decodes JSON error payloads returned inside Blob responses', async () => {
     await expect(
-      apiClient.get('/test-blob-error', { responseType: 'blob' }),
+      apiClient.get('/test-blob-error', {
+        responseType: 'blob',
+        adapter: async (config) => {
+          const payload = new Blob(
+            [
+              JSON.stringify({
+                success: false,
+                message: 'Date filter format is invalid.',
+                code: 'VALIDATION_FAILED',
+                errors: { date_from: ['The date from field must match the format Y-m-d.'] },
+                meta: { request_id: 'req-blob-422', server_time: '2026-12-06T00:00:00Z' },
+              }),
+            ],
+            { type: 'application/json' },
+          )
+          throw new AxiosError('Validation error', 'ERR_BAD_REQUEST', config, undefined, {
+            status: 422,
+            statusText: 'Unprocessable Content',
+            headers: { 'content-type': 'application/json' },
+            config,
+            data: payload,
+          })
+        },
+      }),
     ).rejects.toSatisfy((err: unknown) => {
       return (
         err instanceof ApiError &&

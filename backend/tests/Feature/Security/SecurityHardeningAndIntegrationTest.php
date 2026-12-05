@@ -205,8 +205,8 @@ test('registration with email verification enabled does not auto-login unverifie
     $response = $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/register', [
         'name' => 'Pending Student',
         'email' => 'pending@example.com',
-        'password' => 'StrongPass123',
-        'password_confirmation' => 'StrongPass123',
+        'password' => 'StrongPass123', // gitleaks:allow
+        'password_confirmation' => 'StrongPass123', // gitleaks:allow
     ]);
 
     $response->assertCreated()
