@@ -35,7 +35,7 @@ erDiagram
 
 ---
 
-## 2. Migration Inventory (11 Migrations / 17 Physical Tables)
+## 2. Migration Inventory (12 Migrations / 17 Physical Tables)
 
 | # | Migration File | Tables Created / Altered |
 | --- | --- | --- |
@@ -50,6 +50,7 @@ erDiagram
 | 9 | `2026_12_05_000005_create_exams_and_versions_tables.php` | `exams`, `exam_versions`, `exam_version_questions` |
 | 10 | `2026_12_05_000006_create_attempts_and_results_tables.php` | `exam_attempts`, `attempt_questions`, `attempt_answers`, `results` |
 | 11 | `2026_12_05_000007_create_notifications_table.php` | `notifications` (polymorphic `morphs('notifiable')`) |
+| 12 | `2026_12_06_000001_add_student_id_to_users_table.php` | Adds nullable unique `student_id` to `users` |
 
 ---
 
@@ -60,6 +61,7 @@ erDiagram
 | --- | --- | --- |
 | `id` | `BIGINT UNSIGNED` | PK, `AUTO_INCREMENT` |
 | `public_id` | `CHAR(26)` | `UNIQUE`, external ULID identifier |
+| `student_id` | `VARCHAR(32) NULL` | `UNIQUE`, institutional student roll/ID |
 | `name` | `VARCHAR(255)` | User display name (app validates max 120 chars) |
 | `email` | `VARCHAR(255)` | `UNIQUE`, normalized lowercase |
 | `email_verified_at` | `TIMESTAMP NULL` | Nullable verification timestamp |

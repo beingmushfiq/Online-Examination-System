@@ -30,6 +30,7 @@ export interface ApiErrorEnvelope {
 
 export interface UserProfile {
   id: string
+  student_id?: string | null
   name: string
   email: string
   role: UserRole

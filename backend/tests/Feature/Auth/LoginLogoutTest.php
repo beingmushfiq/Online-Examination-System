@@ -85,16 +85,25 @@ test('repeated failed logins trigger progressive lockout', function (): void {
         ->assertHeader('Retry-After');
 });
 
-test('DatabaseSeeder provisions documented student Toufiq and Super Admin dev accounts cleanly', function (): void {
+test('DatabaseSeeder provisions documented team students and Super Admin dev accounts cleanly', function (): void {
     $this->seed(DatabaseSeeder::class);
 
-    $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
-        'email' => 'toufiq@gmail.com',
-        'password' => '12345678',
-    ])->assertOk()->assertJsonPath('data.user.role', 'student');
+    foreach ([
+        ['toufiq@gmail.com', 'Khandaker Mostafizur Rahman', '2233081416'],
+        ['noorjahan@gmail.com', 'Noorjahan Khatun', '2233081401'],
+        ['sumaiya@gmail.com', 'Sumaiya', '2241081241'],
+    ] as [$email, $name, $studentId]) {
+        $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
+            'email' => $email,
+            'password' => '12345678',
+        ])->assertOk()
+            ->assertJsonPath('data.user.role', 'student')
+            ->assertJsonPath('data.user.name', $name)
+            ->assertJsonPath('data.user.student_id', $studentId);
 
-    $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/logout')->assertOk();
-    $this->app['auth']->forgetGuards();
+        $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/logout')->assertOk();
+        $this->app['auth']->forgetGuards();
+    }
 
     $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
         'email' => 'admin@gmail.com',

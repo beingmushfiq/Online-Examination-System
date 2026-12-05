@@ -14,7 +14,7 @@
 ## 2. Student Portal Guide
 
 ### 2.1 Signing In or Registering
-- **Seeded Demo Student (Local Dev):** Visit `/login` and sign in with `toufiq@gmail.com` / `12345678` (or `student@oes.local` / `StudentPass123!`).
+- **Seeded Demo Students (Local Dev):** Visit `/login` and sign in with `toufiq@gmail.com` / `12345678` (`Khandaker Mostafizur Rahman`, ID `2233081416`), `noorjahan@gmail.com` / `12345678` (`Noorjahan Khatun`, ID `2233081401`), `sumaiya@gmail.com` / `12345678` (`Sumaiya`, ID `2241081241`), or `student@oes.local` / `StudentPass123!`.
 - **Self-Registration:** Visit `/register`. Public registration always creates a `student` account and enforces a minimum 10-character mixed-case + numeric password.
 
 ### 2.2 Taking a Timed Examination

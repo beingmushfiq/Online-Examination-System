@@ -56,12 +56,14 @@ Unlike basic CRUD quiz prototypes that trust browser timers or leak answer keys 
 > [!IMPORTANT]
 > The credentials below are provisioned strictly for **local development, E2E, and testing environments** inside [`DatabaseSeeder.php`](backend/database/seeders/DatabaseSeeder.php) (the seeder automatically aborts outside `local`/`e2e`/`testing`). Public HTTP registration (`POST /api/v1/auth/register`) and password updates strictly enforce `PasswordPolicy` (`min:10` characters, uppercase + lowercase + digits).
 
-| Role | Display Name | Email | Password | Environment Note |
-| --- | --- | --- | --- | --- |
-| **Student** | **Khandakar Mostafizur Rahman Toufiq** | `toufiq@gmail.com` | `12345678` | Seeded dev demo student account |
-| **Super Admin** | **Super Admin** | `admin@gmail.com` | `12345678` | Seeded dev Super Admin (`OES_ADMIN_MFA_REQUIRED=false` locally) |
-| *E2E Student* | *Amina Rahman* | `student@oes.local` | `StudentPass123!` | Automated Playwright E2E student fixture |
-| *E2E Admin (MFA)* | *Dr. System Administrator* | `admin@oes.local` | `AdminPass123!` | Automated Playwright E2E admin fixture (TOTP enrolled under `--env=e2e`) |
+| Role | Display Name | ID | Email | Password | Environment Note |
+| --- | --- | --- | --- | --- | --- |
+| **Student** | **Khandaker Mostafizur Rahman** | `2233081416` | `toufiq@gmail.com` | `12345678` | Seeded dev demo student |
+| **Student** | **Noorjahan Khatun** | `2233081401` | `noorjahan@gmail.com` | `12345678` | Seeded dev demo student |
+| **Student** | **Sumaiya** | `2241081241` | `sumaiya@gmail.com` | `12345678` | Seeded dev demo student |
+| **Super Admin** | **Super Admin** | — | `admin@gmail.com` | `12345678` | Seeded dev Super Admin (`OES_ADMIN_MFA_REQUIRED=false` locally) |
+| *E2E Student* | *Amina Rahman* | — | `student@oes.local` | `StudentPass123!` | Automated Playwright E2E student fixture |
+| *E2E Admin (MFA)* | *Dr. System Administrator* | — | `admin@oes.local` | `AdminPass123!` | Automated Playwright E2E admin fixture (TOTP enrolled under `--env=e2e`) |
 
 ---
 

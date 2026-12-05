@@ -230,7 +230,12 @@ export function UsersGovernancePage() {
                     {studentsQuery.data.items.map((student) => (
                       <TableRow key={student.id}>
                         <TableCell>
-                          <div className="font-medium text-ink">{student.name}</div>
+                          <div className="font-medium text-ink">
+                            {student.name}
+                            {student.student_id && (
+                              <span className="ml-2 font-mono text-xs text-ink-muted">ID {student.student_id}</span>
+                            )}
+                          </div>
                           <div className="text-xs text-ink-muted">{student.email}</div>
                         </TableCell>
                         <TableCell>
@@ -381,6 +386,11 @@ export function UsersGovernancePage() {
                 <div>
                   <p className="text-xs text-ink-muted">Candidate</p>
                   <p className="text-sm font-semibold text-ink">{studentDetailQuery.data.student.name}</p>
+                  {studentDetailQuery.data.student.student_id && (
+                    <p className="text-xs font-mono text-ink-muted">
+                      ID: {studentDetailQuery.data.student.student_id}
+                    </p>
+                  )}
                   <p className="text-xs text-ink-muted">{studentDetailQuery.data.student.email}</p>
                 </div>
                 <div className="space-y-1">

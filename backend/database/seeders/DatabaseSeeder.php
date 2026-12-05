@@ -53,18 +53,27 @@ class DatabaseSeeder extends Seeder
         ])->save();
 
         // Development & Academic Demo Accounts (local/dev fixture credentials only)
-        $toufiq = User::query()->firstOrNew(['email' => 'toufiq@gmail.com']);
-        $toufiq->forceFill([
-            'name' => 'Khandakar Mostafizur Rahman Toufiq',
-            'password' => '12345678',
-            'role' => UserRole::Student,
-            'status' => AccountStatus::Active,
-        ])->save();
+        $demoStudents = [
+            ['email' => 'toufiq@gmail.com', 'name' => 'Khandaker Mostafizur Rahman', 'student_id' => '2233081416'],
+            ['email' => 'noorjahan@gmail.com', 'name' => 'Noorjahan Khatun', 'student_id' => '2233081401'],
+            ['email' => 'sumaiya@gmail.com', 'name' => 'Sumaiya', 'student_id' => '2241081241'],
+        ];
+
+        foreach ($demoStudents as $entry) {
+            $demoStudent = User::query()->firstOrNew(['email' => $entry['email']]);
+            $demoStudent->forceFill([
+                'name' => $entry['name'],
+                'student_id' => $entry['student_id'],
+                'password' => '12345678', // gitleaks:allow
+                'role' => UserRole::Student,
+                'status' => AccountStatus::Active,
+            ])->save();
+        }
 
         $superAdmin = User::query()->firstOrNew(['email' => 'admin@gmail.com']);
         $superAdmin->forceFill([
             'name' => 'Super Admin',
-            'password' => '12345678',
+            'password' => '12345678', // gitleaks:allow
             'role' => UserRole::Admin,
             'status' => AccountStatus::Active,
         ])->save();

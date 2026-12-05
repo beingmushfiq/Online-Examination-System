@@ -26,6 +26,7 @@ final class UserProfileResource extends JsonResource
 
         return [
             'id' => $user->public_id,
+            'student_id' => $user->student_id,
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role->value,

@@ -41,7 +41,8 @@ final class AdminUserController
             $pattern = SqlLike::containsPattern($search);
             $query->where(fn (Builder $q) => $q
                 ->whereRaw(SqlLike::expression('name'), [$pattern])
-                ->orWhereRaw(SqlLike::expression('email'), [$pattern]));
+                ->orWhereRaw(SqlLike::expression('email'), [$pattern])
+                ->orWhereRaw(SqlLike::expression('student_id'), [$pattern]));
         }
         if ($status !== '') {
             $query->where('status', $status);
@@ -51,6 +52,7 @@ final class AdminUserController
 
         $students = collect($paginator->items())->map(fn (User $u): array => [
             'id' => $u->public_id,
+            'student_id' => $u->student_id,
             'name' => $u->name,
             'email' => $u->email,
             'status' => $u->status->value,
@@ -89,6 +91,7 @@ final class AdminUserController
         return ApiResponse::success([
             'student' => [
                 'id' => $user->public_id,
+                'student_id' => $user->student_id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'status' => $user->status->value,

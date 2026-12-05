@@ -59,12 +59,19 @@ export async function ensureCsrfCookie(force = false, signal?: AbortSignal): Pro
   if (csrfBootstrapped && !force) {
     return
   }
-  await axios.get(`${API_ORIGIN}/sanctum/csrf-cookie`, {
-    withCredentials: true,
-    timeout: 10000,
-    signal,
-  })
-  csrfBootstrapped = true
+  try {
+    await axios.get(`${API_ORIGIN}/sanctum/csrf-cookie`, {
+      withCredentials: true,
+      timeout: 10000,
+      signal,
+    })
+    csrfBootstrapped = true
+  } catch (err: unknown) {
+    if (axios.isCancel(err)) {
+      throw err
+    }
+    throw normalizeApiError(err)
+  }
 }
 
 export function resetCsrfState(): void {

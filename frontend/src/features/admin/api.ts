@@ -114,6 +114,7 @@ export interface AdminResultBreakdownItem {
 
 export interface AdminStudentSummary {
   id: string
+  student_id?: string | null
   name: string
   email: string
   status: 'pending_verification' | 'active' | 'suspended' | 'deactivated'
@@ -127,6 +128,7 @@ export interface AdminStudentSummary {
 export interface AdminStudentDetail {
   student: {
     id: string
+    student_id?: string | null
     name: string
     email: string
     status: 'pending_verification' | 'active' | 'suspended' | 'deactivated'

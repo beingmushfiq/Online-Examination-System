@@ -14,7 +14,7 @@
 ## 2. Live Defense Demo Flow (Local Seeded Accounts)
 
 1. **Public Showcase (`/`, Light & Dark):** Toggle Dark Mode cleanly via the header circular theme button and demonstrate the dual-workspace interactive switcher.
-2. **Student Exam & Resilience Flow (`toufiq@gmail.com` / `12345678`):** Sign in as `Khandakar Mostafizur Rahman Toufiq` -> open `CSE-301` -> show briefing rules & disabled start button until checkbox -> start exam -> answer Q1 & Q2 -> show live `Saved` sync status & countdown -> submit and show released transcript.
+2. **Student Exam & Resilience Flow (`toufiq@gmail.com` / `12345678`):** Sign in as `Khandaker Mostafizur Rahman` (`2233081416`) -> open `CSE-301` -> show briefing rules & disabled start button until checkbox -> start exam -> answer Q1 & Q2 -> show live `Saved` sync status & countdown -> submit and show released transcript.
 3. **Admin Governance & MFA/Sudo (`admin@gmail.com` / `12345678`):** Sign in as `Super Admin` -> inspect Question Bank & CSV Dry-Run validation -> inspect 5-step Exam Builder & psychometric analytics (`ExamAnalyticsPage`) -> open **Students & Admins** -> click **Profile** on Toufiq -> demonstrate **Results -> Examination Attempts** & Sudo re-authentication prompt (`SudoModal`) -> inspect **Audit Logs** & **Operations Console**.
 
 ---
