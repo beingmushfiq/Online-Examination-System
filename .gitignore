@@ -1,6 +1,7 @@
 # OS & Editor
 .DS_Store
 Thumbs.db
+*.rdb
 .idea/
 .vscode/
 *.swp
