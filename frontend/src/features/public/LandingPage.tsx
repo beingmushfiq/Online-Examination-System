@@ -201,7 +201,7 @@ export function LandingPage() {
       </header>
 
       <main className="flex-1">
-        <section ref={heroScopeRef} className="max-w-6xl mx-auto px-4 sm:px-8 pt-14 pb-16 sm:pt-20 sm:pb-20">
+        <section ref={heroScopeRef} className="max-w-6xl mx-auto px-4 sm:px-8 pt-12 pb-16 sm:pt-16 sm:pb-20">
           <div className="max-w-3xl">
             <div className="oes-hero-reveal">
               <Badge tone="accent" className="mb-5">
@@ -241,19 +241,9 @@ export function LandingPage() {
                 </>
               )}
             </div>
-
-            <div className="oes-hero-reveal mt-10 pt-6 border-t border-border flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-ink-muted">
-              <span>UTC Server Deadlines</span>
-              <span aria-hidden="true">·</span>
-              <span>Immutable Exam Snapshots</span>
-              <span aria-hidden="true">·</span>
-              <span>TOTP MFA &amp; Sudo Governance</span>
-              <span aria-hidden="true">·</span>
-              <span>WCAG 2.2 AA Contrast</span>
-            </div>
           </div>
 
-          <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="mt-10 sm:mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {capabilities.map((cap, idx) => {
               const Icon = cap.icon
               return (
