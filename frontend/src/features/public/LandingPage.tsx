@@ -45,7 +45,7 @@ const lifecycleSteps = [
   {
     step: '01',
     title: 'Publish & Freeze',
-    detail: 'Drafted question sets lock into immutable snapshots (`exam_versions`) prior to student access.',
+    detail: 'Drafted question sets lock into immutable versioned snapshots prior to student access.',
   },
   {
     step: '02',
@@ -83,7 +83,7 @@ const workspacePreviews: Record<
       'Focused typography, keyboard-accessible question navigation, live backend save verification, and visibility-controlled transcripts.',
     icon: BookOpen,
     highlights: [
-      { label: 'Server-Synced Countdown', detail: 'Monospace `tabular-nums` clock calibrated from server UTC time' },
+      { label: 'Server-Synced Countdown', detail: 'Tabular monospace clock calibrated continuously from server UTC time' },
       { label: 'Multi-Tab & Offline Protection', detail: 'BroadcastChannel tab lock + local queue flush on reconnect' },
       { label: 'Withheld Key Safeguard', detail: 'Answer keys remain excluded from payloads until policy permits review' },
     ],
@@ -371,9 +371,8 @@ export function LandingPage() {
       </main>
 
       <footer className="border-t border-border bg-canvas">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-muted">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 flex items-center justify-center text-center text-xs text-ink-muted">
           <p>Online Examination System — Department of Computer Science &amp; Engineering</p>
-          <p className="font-mono">UTC Storage · Asia/Dhaka Display</p>
         </div>
       </footer>
 
