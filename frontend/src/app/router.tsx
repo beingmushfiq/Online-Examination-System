@@ -57,6 +57,9 @@ const ResultsPage = lazy(() =>
 const UsersGovernancePage = lazy(() =>
   import('@/features/admin/UsersGovernancePage').then((m) => ({ default: m.UsersGovernancePage })),
 )
+const AdminStudentDetailPage = lazy(() =>
+  import('@/features/admin/AdminStudentDetailPage').then((m) => ({ default: m.AdminStudentDetailPage })),
+)
 const AuditLogsPage = lazy(() =>
   import('@/features/admin/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })),
 )
@@ -312,6 +315,14 @@ export const router = createBrowserRouter([
         element: (
           <LazyRoute>
             <UsersGovernancePage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'users/students/:studentId',
+        element: (
+          <LazyRoute>
+            <AdminStudentDetailPage />
           </LazyRoute>
         ),
       },

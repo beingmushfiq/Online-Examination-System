@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Laptop, ShieldCheck, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { Camera, KeyRound, Laptop, ShieldCheck, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import type { z } from 'zod'
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -48,10 +50,16 @@ export function AccountSecurityPage() {
   const { notify } = useToast()
   const [sudoAction, setSudoAction] = useState<'regen' | 'disable' | null>(null)
   const [newCodes, setNewCodes] = useState<string[] | null>(null)
+  const avatarInputRef = useRef<HTMLInputElement | null>(null)
 
   const profileForm = useForm<ProfileValues>({
     resolver: zodResolver(updateProfileSchema),
-    values: { name: user?.name ?? '' },
+    values: {
+      name: user?.name ?? '',
+      phone: user?.phone ?? '',
+      department: user?.department ?? '',
+      batch: user?.batch ?? '',
+    },
   })
 
   const passwordForm = useForm<PasswordValues>({
@@ -65,7 +73,13 @@ export function AccountSecurityPage() {
   })
 
   const profileMutation = useMutation({
-    mutationFn: (v: ProfileValues) => authApi.updateProfile(v.name),
+    mutationFn: (v: ProfileValues) =>
+      authApi.updateProfile({
+        name: v.name,
+        phone: v.phone?.trim() || null,
+        department: v.department?.trim() || null,
+        batch: v.batch?.trim() || null,
+      }),
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKeys.auth.me, updated)
       notify({ title: 'Profile updated', tone: 'success' })
@@ -78,6 +92,61 @@ export function AccountSecurityPage() {
       })
     },
   })
+
+  const uploadAvatarMutation = useMutation({
+    mutationFn: (file: File) => authApi.uploadAvatar(file),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.auth.me, updated)
+      notify({ title: 'Profile photo updated', tone: 'success' })
+    },
+    onError: (err: unknown) => {
+      notify({
+        title: 'Photo upload failed',
+        description: err instanceof ApiError ? err.message : 'Choose a JPG, PNG, or WebP image under 2 MB.',
+        tone: 'danger',
+      })
+    },
+  })
+
+  const deleteAvatarMutation = useMutation({
+    mutationFn: () => authApi.deleteAvatar(),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.auth.me, updated)
+      notify({ title: 'Profile photo removed', tone: 'info' })
+    },
+    onError: (err: unknown) => {
+      notify({
+        title: 'Unable to remove photo',
+        description: err instanceof ApiError ? err.message : 'Please try again.',
+        tone: 'danger',
+      })
+    },
+  })
+
+  const handleAvatarSelected = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      notify({
+        title: 'Unsupported image format',
+        description: 'Please upload a JPG, PNG, or WebP image.',
+        tone: 'danger',
+      })
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      notify({
+        title: 'Image file too large',
+        description: 'Maximum profile photo size is 2 MB.',
+        tone: 'danger',
+      })
+      return
+    }
+
+    uploadAvatarMutation.mutate(file)
+  }
 
   const passwordMutation = useMutation({
     mutationFn: (v: PasswordValues) => authApi.updatePassword(v),
@@ -200,20 +269,94 @@ export function AccountSecurityPage() {
 
           <Card>
             <CardHeader>
+              <h2 className="text-base font-semibold text-ink">Profile photo</h2>
+            </CardHeader>
+            <CardBody className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <Avatar name={user?.name} src={user?.avatar_url} size="xl" />
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-ink">{user?.name ?? 'User Account'}</p>
+                  <p className="text-xs text-ink-muted">
+                    JPG, PNG, or WebP up to 2 MB. Center-cropped to square automatically.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  aria-label="Choose profile photo"
+                  onChange={handleAvatarSelected}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={uploadAvatarMutation.isPending}
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  {user?.avatar_url ? 'Change photo' : 'Upload photo'}
+                </Button>
+                {user?.avatar_url && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-danger hover:text-danger"
+                    loading={deleteAvatarMutation.isPending}
+                    onClick={() => deleteAvatarMutation.mutate()}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <h2 className="text-base font-semibold text-ink">Profile information</h2>
             </CardHeader>
             <CardBody>
               <form
                 onSubmit={profileForm.handleSubmit((v) => profileMutation.mutate(v))}
-                className="space-y-4 max-w-md"
+                className="space-y-4 max-w-lg"
                 noValidate
               >
-                <FormField id="acc-name" label="Full name" required error={profileForm.formState.errors.name?.message}>
-                  <Input id="acc-name" {...profileForm.register('name')} />
-                </FormField>
-                <FormField id="acc-email" label="Email address" hint="Email addresses are fixed for academic record integrity.">
-                  <Input id="acc-email" value={user?.email ?? ''} disabled />
-                </FormField>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <FormField id="acc-name" label="Full name" required error={profileForm.formState.errors.name?.message}>
+                    <Input id="acc-name" {...profileForm.register('name')} />
+                  </FormField>
+                  <FormField id="acc-email" label="Email address" hint="Fixed for academic integrity.">
+                    <Input id="acc-email" value={user?.email ?? ''} disabled />
+                  </FormField>
+                </div>
+                {user?.role === 'student' && (
+                  <FormField id="acc-student-id" label="Student ID" hint="Managed by institution administrators.">
+                    <Input id="acc-student-id" value={user?.student_id ?? 'Not assigned'} disabled />
+                  </FormField>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <FormField id="acc-phone" label="Phone number" error={profileForm.formState.errors.phone?.message}>
+                    <Input id="acc-phone" placeholder="e.g. +880 1711-000000" {...profileForm.register('phone')} />
+                  </FormField>
+                  <FormField id="acc-dept" label="Department" error={profileForm.formState.errors.department?.message}>
+                    <Input
+                      id="acc-dept"
+                      placeholder="e.g. Computer Science & Engineering"
+                      {...profileForm.register('department')}
+                    />
+                  </FormField>
+                </div>
+                {user?.role === 'student' && (
+                  <FormField id="acc-batch" label="Batch / Cohort" error={profileForm.formState.errors.batch?.message}>
+                    <Input id="acc-batch" placeholder="e.g. CSE-22" {...profileForm.register('batch')} />
+                  </FormField>
+                )}
                 <Button type="submit" loading={profileMutation.isPending}>
                   Save profile
                 </Button>

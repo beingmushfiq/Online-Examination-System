@@ -24,7 +24,16 @@ export function RegisterPage() {
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: '', email: '', password: '', password_confirmation: '' },
+    defaultValues: {
+      name: '',
+      email: '',
+      student_id: '',
+      department: '',
+      batch: '',
+      phone: '',
+      password: '',
+      password_confirmation: '',
+    },
   })
 
   const mutation = useMutation({
@@ -46,6 +55,10 @@ export function RegisterPage() {
             if (
               field === 'name' ||
               field === 'email' ||
+              field === 'student_id' ||
+              field === 'phone' ||
+              field === 'department' ||
+              field === 'batch' ||
               field === 'password' ||
               field === 'password_confirmation'
             ) {
@@ -121,6 +134,46 @@ export function RegisterPage() {
             {...register('email')}
           />
         </FormField>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField id="reg-student-id" label="Student ID (Optional)" error={errors.student_id?.message}>
+            <Input
+              id="reg-student-id"
+              placeholder="e.g. 2233081416"
+              hasError={Boolean(errors.student_id)}
+              {...register('student_id')}
+            />
+          </FormField>
+
+          <FormField id="reg-batch" label="Batch / Cohort (Optional)" error={errors.batch?.message}>
+            <Input
+              id="reg-batch"
+              placeholder="e.g. CSE-22"
+              hasError={Boolean(errors.batch)}
+              {...register('batch')}
+            />
+          </FormField>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField id="reg-department" label="Department (Optional)" error={errors.department?.message}>
+            <Input
+              id="reg-department"
+              placeholder="e.g. Computer Science & Engineering"
+              hasError={Boolean(errors.department)}
+              {...register('department')}
+            />
+          </FormField>
+
+          <FormField id="reg-phone" label="Phone (Optional)" error={errors.phone?.message}>
+            <Input
+              id="reg-phone"
+              placeholder="e.g. +880 1711-000000"
+              hasError={Boolean(errors.phone)}
+              {...register('phone')}
+            />
+          </FormField>
+        </div>
 
         <FormField
           id="reg-password"

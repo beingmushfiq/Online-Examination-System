@@ -1,4 +1,5 @@
 export * from './AnimatedNumber'
+export * from './Avatar'
 export * from './Badge'
 export * from './BrandLogo'
 export * from './Button'

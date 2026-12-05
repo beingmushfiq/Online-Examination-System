@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import {
   AnimatedNumber,
+  Avatar,
   Button,
   CopyButton,
   Dialog,
@@ -131,5 +132,14 @@ describe('Design system UI primitives', () => {
     expect(screen.getByText('First panel')).toBeVisible()
     await user.click(screen.getByRole('tab', { name: 'Tab Two' }))
     expect(screen.getByText('Second panel')).toBeVisible()
+  })
+
+  it('renders Avatar image URL and falls back to initials on error', () => {
+    render(<Avatar name="Noorjahan Khatun" src="/api/v1/users/01USR/avatar?v=1" />)
+    const img = screen.getByRole('img', { name: 'Noorjahan Khatun profile photo' })
+    expect(img).toHaveAttribute('src', 'http://localhost:8000/api/v1/users/01USR/avatar?v=1')
+    fireEvent.error(img)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(screen.getByText('NK')).toBeInTheDocument()
   })
 })

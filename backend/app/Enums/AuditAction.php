@@ -25,6 +25,11 @@ enum AuditAction: string
 
     case AccountAdminProvisioned = 'account.admin.provisioned';
     case AccountStatusChanged = 'account.status.changed';
+    case AccountProfileUpdated = 'account.profile.updated';
+    case AccountAvatarUpdated = 'account.avatar.updated';
+    case AccountAvatarRemoved = 'account.avatar.removed';
+    case AdminStudentProfileUpdated = 'admin.student.profile_updated';
+    case AdminStudentSessionsRevoked = 'admin.student.sessions_revoked';
     case AuthorizationDenied = 'authorization.denied';
 
     case CategoryCreated = 'category.created';

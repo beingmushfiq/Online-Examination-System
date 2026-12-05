@@ -13,8 +13,12 @@ final class UpdateProfileRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('name'))) {
-            $this->merge(['name' => trim($this->input('name'))]);
+        foreach (['name', 'phone', 'department', 'batch'] as $field) {
+            $value = $this->input($field);
+            if (is_string($value)) {
+                $trimmed = trim($value);
+                $this->merge([$field => $trimmed === '' && $field !== 'name' ? null : $trimmed]);
+            }
         }
     }
 
@@ -25,6 +29,9 @@ final class UpdateProfileRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'min:2', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'department' => ['nullable', 'string', 'max:120'],
+            'batch' => ['nullable', 'string', 'max:60'],
         ];
     }
 }

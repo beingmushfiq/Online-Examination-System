@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Accounts\UserAvatarService;
 use App\Domain\Audit\AuditLogger;
 use App\Domain\Auth\SudoModeService;
 use App\Enums\AuditAction;
@@ -10,19 +11,23 @@ use App\Http\ApiResponse;
 use App\Http\Requests\Account\ConfirmAccessRequest;
 use App\Http\Requests\Account\UpdatePasswordRequest;
 use App\Http\Requests\Account\UpdateProfileRequest;
+use App\Http\Requests\Account\UploadAvatarRequest;
 use App\Http\Resources\UserProfileResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use stdClass;
+use Symfony\Component\HttpFoundation\Response;
 
 final class AccountController
 {
     public function __construct(
         private readonly SudoModeService $sudoModeService,
         private readonly AuditLogger $auditLogger,
+        private readonly UserAvatarService $avatarService,
     ) {}
 
     public function me(Request $request): JsonResponse
@@ -41,16 +46,95 @@ final class AccountController
     {
         /** @var User $user */
         $user = $request->user();
-        /** @var string $name */
-        $name = $request->validated('name');
+        /** @var array{name: string, phone?: string|null, department?: string|null, batch?: string|null} $validated */
+        $validated = $request->validated();
 
-        $user->update(['name' => $name]);
+        $user->update([
+            'name' => $validated['name'],
+            'phone' => $validated['phone'] ?? null,
+            'department' => $validated['department'] ?? null,
+            'batch' => $user->isStudent() ? ($validated['batch'] ?? null) : null,
+        ]);
+
+        $this->auditLogger->record(
+            AuditAction::AccountProfileUpdated,
+            AuditOutcome::Success,
+            actor: $user,
+            targetType: 'user',
+            targetPublicId: $user->public_id,
+            request: $request,
+        );
 
         return ApiResponse::success(
             ['user' => (new UserProfileResource($user->fresh()))->resolve($request)],
             'Profile updated.',
             request: $request,
         );
+    }
+
+    public function uploadAvatar(UploadAvatarRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $file = $request->file('avatar');
+        if (! $file instanceof UploadedFile) {
+            return ApiResponse::error('No image file uploaded.', 'VALIDATION_ERROR', 422, request: $request);
+        }
+
+        $updated = $this->avatarService->store($user, $file);
+
+        $this->auditLogger->record(
+            AuditAction::AccountAvatarUpdated,
+            AuditOutcome::Success,
+            actor: $user,
+            targetType: 'user',
+            targetPublicId: $user->public_id,
+            request: $request,
+        );
+
+        return ApiResponse::success(
+            ['user' => (new UserProfileResource($updated))->resolve($request)],
+            'Profile photo updated.',
+            request: $request,
+        );
+    }
+
+    public function deleteAvatar(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $updated = $this->avatarService->delete($user);
+
+        $this->auditLogger->record(
+            AuditAction::AccountAvatarRemoved,
+            AuditOutcome::Success,
+            actor: $user,
+            targetType: 'user',
+            targetPublicId: $user->public_id,
+            request: $request,
+        );
+
+        return ApiResponse::success(
+            ['user' => (new UserProfileResource($updated))->resolve($request)],
+            'Profile photo removed.',
+            request: $request,
+        );
+    }
+
+    public function showAvatar(Request $request, User $user): Response
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        if ($actor->id !== $user->id && ! $actor->isAdmin()) {
+            return ApiResponse::error(
+                'You are not authorized to view this profile photo.',
+                'FORBIDDEN',
+                403,
+                request: $request,
+            );
+        }
+
+        return $this->avatarService->serve($user);
     }
 
     public function updatePassword(UpdatePasswordRequest $request): JsonResponse

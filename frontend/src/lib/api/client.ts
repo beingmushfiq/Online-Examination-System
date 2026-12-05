@@ -5,6 +5,14 @@ import type { ApiEnvelope } from './types'
 const rawBaseUrl = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000'
 export const API_ORIGIN = rawBaseUrl.replace(/\/+$/, '')
 
+export function resolveMediaUrl(path?: string | null): string | null {
+  if (!path) return null
+  if (/^https?:\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
+    return path
+  }
+  return path.startsWith('/') ? `${API_ORIGIN}${path}` : `${API_ORIGIN}/${path}`
+}
+
 export interface ApiRequestOptions {
   headers?: Record<string, string>
   signal?: AbortSignal

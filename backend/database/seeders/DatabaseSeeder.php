@@ -36,6 +36,7 @@ class DatabaseSeeder extends Seeder
         $admin = User::query()->firstOrNew(['email' => 'admin@oes.local']);
         $admin->forceFill([
             'name' => 'Dr. System Administrator',
+            'department' => 'Computer Science & Engineering',
             'password' => 'AdminPass123!',
             'role' => UserRole::Admin,
             'status' => AccountStatus::Active,
@@ -47,6 +48,8 @@ class DatabaseSeeder extends Seeder
         $student = User::query()->firstOrNew(['email' => 'student@oes.local']);
         $student->forceFill([
             'name' => 'Amina Rahman',
+            'department' => 'Computer Science & Engineering',
+            'batch' => 'CSE-22',
             'password' => 'StudentPass123!',
             'role' => UserRole::Student,
             'status' => AccountStatus::Active,
@@ -54,9 +57,30 @@ class DatabaseSeeder extends Seeder
 
         // Development & Academic Demo Accounts (local/dev fixture credentials only)
         $demoStudents = [
-            ['email' => 'toufiq@gmail.com', 'name' => 'Khandaker Mostafizur Rahman', 'student_id' => '2233081416'],
-            ['email' => 'noorjahan@gmail.com', 'name' => 'Noorjahan Khatun', 'student_id' => '2233081401'],
-            ['email' => 'sumaiya@gmail.com', 'name' => 'Sumaiya', 'student_id' => '2241081241'],
+            [
+                'email' => 'toufiq@gmail.com',
+                'name' => 'Khandaker Mostafizur Rahman',
+                'student_id' => '2233081416',
+                'department' => 'Computer Science & Engineering',
+                'batch' => 'CSE-22',
+                'phone' => '+880 1711-000101',
+            ],
+            [
+                'email' => 'noorjahan@gmail.com',
+                'name' => 'Noorjahan Khatun',
+                'student_id' => '2233081401',
+                'department' => 'Computer Science & Engineering',
+                'batch' => 'CSE-22',
+                'phone' => '+880 1711-000102',
+            ],
+            [
+                'email' => 'sumaiya@gmail.com',
+                'name' => 'Sumaiya',
+                'student_id' => '2241081241',
+                'department' => 'Computer Science & Engineering',
+                'batch' => 'CSE-24',
+                'phone' => '+880 1711-000103',
+            ],
         ];
 
         foreach ($demoStudents as $entry) {
@@ -64,6 +88,9 @@ class DatabaseSeeder extends Seeder
             $demoStudent->forceFill([
                 'name' => $entry['name'],
                 'student_id' => $entry['student_id'],
+                'department' => $entry['department'],
+                'batch' => $entry['batch'],
+                'phone' => $entry['phone'],
                 'password' => '12345678', // gitleaks:allow
                 'role' => UserRole::Student,
                 'status' => AccountStatus::Active,
@@ -73,6 +100,7 @@ class DatabaseSeeder extends Seeder
         $superAdmin = User::query()->firstOrNew(['email' => 'admin@gmail.com']);
         $superAdmin->forceFill([
             'name' => 'Super Admin',
+            'department' => 'Academic Examination Board',
             'password' => '12345678', // gitleaks:allow
             'role' => UserRole::Admin,
             'status' => AccountStatus::Active,

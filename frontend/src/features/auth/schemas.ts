@@ -11,6 +11,10 @@ export const registerSchema = z
   .object({
     name: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(120),
     email: z.string().trim().email('Please enter a valid email address.').max(255),
+    student_id: z.string().trim().max(40, 'Student ID cannot exceed 40 characters.').optional(),
+    phone: z.string().trim().max(32, 'Phone number cannot exceed 32 characters.').optional(),
+    department: z.string().trim().max(120, 'Department cannot exceed 120 characters.').optional(),
+    batch: z.string().trim().max(60, 'Batch cannot exceed 60 characters.').optional(),
     password: strongPasswordSchema,
     password_confirmation: z.string().min(1, 'Please confirm your password.'),
   })
@@ -61,6 +65,9 @@ export const recoveryCodeSchema = z.object({
 
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(120),
+  phone: z.string().trim().max(32, 'Phone number cannot exceed 32 characters.').optional(),
+  department: z.string().trim().max(120, 'Department cannot exceed 120 characters.').optional(),
+  batch: z.string().trim().max(60, 'Batch cannot exceed 60 characters.').optional(),
 })
 
 export const updatePasswordSchema = z

@@ -46,6 +46,9 @@ export function resolveRouteTitle(pathname: string): string {
   if (/^\/admin\/exams\/[^/]+\/analytics$/.test(normalized)) {
     return 'Examination Analytics — Admin Studio · OES'
   }
+  if (/^\/admin\/users\/students\/[^/]+$/.test(normalized)) {
+    return 'Student Overview — Admin Studio · OES'
+  }
   return 'Page Not Found — Online Examination System'
 }
 

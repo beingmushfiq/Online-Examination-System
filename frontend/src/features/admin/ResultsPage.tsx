@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Award, Ban, CheckCircle2, Clock, Download, Eye, Search, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -297,8 +299,25 @@ export function ResultsPage() {
                 {resultsQuery.data.items.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell>
-                      <div className="font-medium text-ink">{row.student?.name ?? 'Student'}</div>
-                      <div className="text-xs text-ink-muted">{row.student?.email}</div>
+                      {row.student ? (
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={row.student.name} src={row.student.avatar_url} size="xs" decorative />
+                          <div className="min-w-0">
+                            <Link
+                              to={`/admin/users/students/${row.student.id}`}
+                              className="font-medium text-ink hover:text-accent hover:underline transition-colors"
+                            >
+                              {row.student.name}
+                            </Link>
+                            <div className="text-xs text-ink-muted truncate">{row.student.email}</div>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="font-medium text-ink">Student</div>
+                          <div className="text-xs text-ink-muted">—</div>
+                        </>
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="text-ink">{row.exam?.title ?? 'Examination'}</div>

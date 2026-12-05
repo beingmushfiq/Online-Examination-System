@@ -3,8 +3,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, Plus, Search, Shield, UserCheck, UserMinus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Link } from 'react-router'
 import { z } from 'zod'
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -76,7 +78,6 @@ export function UsersGovernancePage() {
     student: AdminStudentSummary
     action: 'suspend' | 'reactivate' | 'deactivate'
   } | null>(null)
-  const [inspectStudentId, setInspectStudentId] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [submittingAction, setSubmittingAction] = useState(false)
 
@@ -91,12 +92,6 @@ export function UsersGovernancePage() {
   const studentsQuery = useQuery({
     queryKey: queryKeys.admin.students(studentFilters),
     queryFn: ({ signal }) => adminApi.listStudents(studentFilters, signal),
-  })
-
-  const studentDetailQuery = useQuery({
-    queryKey: queryKeys.admin.student(inspectStudentId ?? ''),
-    queryFn: ({ signal }) => adminApi.getStudent(inspectStudentId!, signal),
-    enabled: Boolean(inspectStudentId),
   })
 
   const adminsQuery = useQuery({
@@ -230,13 +225,27 @@ export function UsersGovernancePage() {
                     {studentsQuery.data.items.map((student) => (
                       <TableRow key={student.id}>
                         <TableCell>
-                          <div className="font-medium text-ink">
-                            {student.name}
-                            {student.student_id && (
-                              <span className="ml-2 font-mono text-xs text-ink-muted">ID {student.student_id}</span>
-                            )}
+                          <div className="flex items-center gap-3">
+                            <Avatar name={student.name} src={student.avatar_url} size="sm" decorative />
+                            <div className="min-w-0">
+                              <div className="font-medium text-ink">
+                                <Link
+                                  to={`/admin/users/students/${student.id}`}
+                                  className="hover:text-accent hover:underline transition-colors"
+                                >
+                                  {student.name}
+                                </Link>
+                                {student.student_id && (
+                                  <span className="ml-2 font-mono text-xs text-ink-muted">ID {student.student_id}</span>
+                                )}
+                              </div>
+                              <div className="text-xs text-ink-muted truncate">
+                                {student.email}
+                                {student.department ? ` · ${student.department}` : ''}
+                                {student.batch ? ` (${student.batch})` : ''}
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-xs text-ink-muted">{student.email}</div>
                         </TableCell>
                         <TableCell>
                           <Badge tone={accountStatusTone(student.status)}>{student.status}</Badge>
@@ -252,14 +261,12 @@ export function UsersGovernancePage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="inline-flex items-center justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setInspectStudentId(student.id)}
-                            >
-                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                              Profile
-                            </Button>
+                            <Link to={`/admin/users/students/${student.id}`}>
+                              <Button variant="ghost" size="sm">
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                Overview
+                              </Button>
+                            </Link>
                             {student.status === 'active' && (
                               <Button
                                 variant="secondary"
@@ -346,8 +353,16 @@ export function UsersGovernancePage() {
                     {adminsQuery.data.map((admin) => (
                       <TableRow key={admin.id}>
                         <TableCell>
-                          <div className="font-medium text-ink">{admin.name}</div>
-                          <div className="text-xs text-ink-muted">{admin.email}</div>
+                          <div className="flex items-center gap-3">
+                            <Avatar name={admin.name} src={admin.avatar_url} size="sm" decorative />
+                            <div className="min-w-0">
+                              <div className="font-medium text-ink">{admin.name}</div>
+                              <div className="text-xs text-ink-muted truncate">
+                                {admin.email}
+                                {admin.department ? ` · ${admin.department}` : ''}
+                              </div>
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell>
                           <Badge tone={accountStatusTone(admin.status)}>{admin.status}</Badge>
@@ -369,74 +384,6 @@ export function UsersGovernancePage() {
           )}
         </TabsContent>
       </Tabs>
-
-      <Dialog open={Boolean(inspectStudentId)} onOpenChange={(open) => !open && setInspectStudentId(null)}>
-        <DialogContent
-          title="Student Profile & History"
-          description="Account standing, audit timestamps, and recent examination attempts."
-          className="max-w-2xl"
-        >
-          {studentDetailQuery.isLoading ? (
-            <Skeleton className="h-44" />
-          ) : studentDetailQuery.error ? (
-            <ErrorState error={studentDetailQuery.error} onRetry={() => void studentDetailQuery.refetch()} />
-          ) : studentDetailQuery.data ? (
-            <div className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border bg-surface-subtle p-3">
-                <div>
-                  <p className="text-xs text-ink-muted">Candidate</p>
-                  <p className="text-sm font-semibold text-ink">{studentDetailQuery.data.student.name}</p>
-                  {studentDetailQuery.data.student.student_id && (
-                    <p className="text-xs font-mono text-ink-muted">
-                      ID: {studentDetailQuery.data.student.student_id}
-                    </p>
-                  )}
-                  <p className="text-xs text-ink-muted">{studentDetailQuery.data.student.email}</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-xs text-ink-muted">Standing</p>
-                  <Badge tone={accountStatusTone(studentDetailQuery.data.student.status)}>
-                    {studentDetailQuery.data.student.status}
-                  </Badge>
-                  {studentDetailQuery.data.student.status_reason && (
-                    <p className="text-xs text-ink-muted">{studentDetailQuery.data.student.status_reason}</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  Recent Examination Results
-                </p>
-                {studentDetailQuery.data.recent_results.length === 0 ? (
-                  <p className="text-sm text-ink-muted">No finalized examination results yet.</p>
-                ) : (
-                  <ul className="divide-y divide-border rounded-md border border-border">
-                    {studentDetailQuery.data.recent_results.map((r) => (
-                      <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                        <div>
-                          <p className="font-medium text-ink">{r.exam?.title ?? 'Examination'}</p>
-                          <p className="text-xs text-ink-muted font-mono">
-                            Submitted {formatDateTime(r.submitted_at, timezone)}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-mono text-xs font-semibold text-ink">
-                            {r.score}/{r.total_marks} ({r.percentage}%)
-                          </p>
-                          <Badge tone={r.passed ? 'success' : 'danger'}>
-                            {r.passed ? 'Passed' : 'Failed'}
-                          </Badge>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={Boolean(studentAction)} onOpenChange={(open) => !open && setStudentAction(null)}>
         <DialogContent

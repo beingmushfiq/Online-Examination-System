@@ -15,6 +15,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import {
+  Avatar,
   Badge,
   BrandLogo,
   Button,
@@ -140,7 +141,7 @@ export function WorkspaceLayout({
       <aside
         className={cn(
           'hidden lg:flex lg:flex-col sticky top-0 h-screen border-r border-border bg-surface shrink-0 transition-[width] duration-200 ease-out',
-          sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-64',
+          sidebarCollapsed ? 'lg:w-18' : 'lg:w-64',
         )}
       >
         <div
@@ -265,14 +266,17 @@ export function WorkspaceLayout({
                 content={`${user?.name ?? 'User'}${user?.email ? ` · ${user.email}` : ''}`}
                 side="right"
               >
-                <div className="mx-auto h-8 w-8 rounded-full bg-accent-soft text-accent text-xs font-semibold flex items-center justify-center">
-                  {user?.name?.charAt(0).toUpperCase() ?? 'U'}
+                <div className="flex justify-center">
+                  <Avatar name={user?.name} src={user?.avatar_url} size="sm" decorative />
                 </div>
               </Tooltip>
             ) : (
-              <div className="space-y-0.5 text-xs">
-                <p className="font-medium text-ink truncate">{user?.name ?? 'Account'}</p>
-                <p className="font-mono text-ink-muted truncate">{user?.email}</p>
+              <div className="flex items-center gap-2.5 text-xs">
+                <Avatar name={user?.name} src={user?.avatar_url} size="sm" decorative />
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-medium text-ink truncate">{user?.name ?? 'Account'}</p>
+                  <p className="font-mono text-ink-muted truncate">{user?.email}</p>
+                </div>
               </div>
             )}
           </TooltipProvider>
@@ -392,12 +396,7 @@ export function WorkspaceLayout({
                   type="button"
                   className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 sm:px-3 py-1.5 text-sm font-medium text-ink hover:bg-surface-subtle transition-colors cursor-pointer"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-6 w-6 rounded-full bg-accent-soft text-accent text-xs font-semibold flex items-center justify-center shrink-0"
-                  >
-                    {user?.name?.charAt(0).toUpperCase() ?? 'U'}
-                  </span>
+                  <Avatar name={user?.name} src={user?.avatar_url} size="xs" decorative />
                   <span className="sr-only sm:not-sr-only sm:max-w-36 sm:truncate">
                     {user?.name ?? 'Account'}
                   </span>
@@ -467,7 +466,7 @@ export function WorkspaceLayout({
               end={item.to === '/student' || item.to === '/admin'}
               className={({ isActive }) =>
                 cn(
-                  'relative my-1 min-h-[44px] flex flex-col items-center justify-center gap-1 rounded-md px-1 text-[11px] font-medium transition-colors',
+                  'relative my-1 min-h-11 flex flex-col items-center justify-center gap-1 rounded-md px-1 text-[11px] font-medium transition-colors',
                   isActive
                     ? 'bg-accent-soft text-accent'
                     : 'text-ink-muted hover:text-ink hover:bg-surface-subtle',
@@ -496,7 +495,7 @@ export function WorkspaceLayout({
               aria-label="More navigation options"
               aria-expanded={mobileOpen}
               className={cn(
-                'my-1 min-h-[44px] flex flex-col items-center justify-center gap-1 rounded-md px-1 text-[11px] font-medium transition-colors cursor-pointer',
+                'my-1 min-h-11 flex flex-col items-center justify-center gap-1 rounded-md px-1 text-[11px] font-medium transition-colors cursor-pointer',
                 isOverflowActive || mobileOpen
                   ? 'bg-accent-soft text-accent'
                   : 'text-ink-muted hover:text-ink hover:bg-surface-subtle',

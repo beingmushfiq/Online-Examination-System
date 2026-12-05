@@ -27,8 +27,10 @@ final class AdminResultResource extends JsonResource
             'finalization_reason' => $result->attempt?->finalization_reason?->value,
             'student' => $result->user ? [
                 'id' => $result->user->public_id,
+                'student_id' => $result->user->student_id,
                 'name' => $result->user->name,
                 'email' => $result->user->email,
+                'avatar_url' => $result->user->avatarUrl(),
                 'status' => $result->user->status->value,
             ] : null,
             'exam' => $result->exam ? [

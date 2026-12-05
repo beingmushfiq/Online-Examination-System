@@ -33,6 +33,10 @@ export interface UserProfile {
   student_id?: string | null
   name: string
   email: string
+  phone?: string | null
+  department?: string | null
+  batch?: string | null
+  avatar_url?: string | null
   role: UserRole
   status: AccountStatus
   mfa_enabled: boolean

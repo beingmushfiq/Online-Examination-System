@@ -87,7 +87,14 @@ export interface AdminResult {
   attempt_number: number | null
   attempt_status: string | null
   finalization_reason: string | null
-  student: { id: string; name: string; email: string; status: string } | null
+  student: {
+    id: string
+    student_id?: string | null
+    name: string
+    email: string
+    avatar_url?: string | null
+    status: string
+  } | null
   exam: { id: string; slug: string; title: string | null; version_number: number | null } | null
   score: string
   total_marks: string
@@ -117,6 +124,10 @@ export interface AdminStudentSummary {
   student_id?: string | null
   name: string
   email: string
+  phone?: string | null
+  department?: string | null
+  batch?: string | null
+  avatar_url?: string | null
   status: 'pending_verification' | 'active' | 'suspended' | 'deactivated'
   status_reason: string | null
   attempts_count: number
@@ -131,13 +142,45 @@ export interface AdminStudentDetail {
     student_id?: string | null
     name: string
     email: string
+    phone?: string | null
+    department?: string | null
+    batch?: string | null
+    avatar_url?: string | null
     status: 'pending_verification' | 'active' | 'suspended' | 'deactivated'
     status_reason: string | null
     status_changed_at: string | null
+    status_changed_by: { id: string; name: string; email: string } | null
+    email_verified_at: string | null
     last_login_at: string | null
     created_at: string
+    active_sessions_count: number
   }
+  stats: {
+    total_attempts: number
+    in_progress_attempts: number
+    submitted_attempts: number
+    voided_attempts: number
+    total_results: number
+    passed_count: number
+    failed_count: number
+    pass_rate: number | null
+    average_percentage: number | null
+    highest_percentage: number | null
+  }
+  attempts: Array<{
+    id: string
+    attempt_number: number
+    status: 'in_progress' | 'submitted' | 'auto_submitted' | 'voided'
+    finalization_reason: string | null
+    started_at: string
+    expires_at: string
+    submitted_at: string | null
+    void_reason: string | null
+    voided_at: string | null
+    exam: { id: string; slug: string; title: string | null; version_number: number | null } | null
+  }>
   recent_results: AdminResult[]
+  audit_logs: AdminAuditEntry[]
 }
 
 export interface AdminAttemptSummary {
@@ -149,7 +192,14 @@ export interface AdminAttemptSummary {
   submitted_at: string | null
   void_reason: string | null
   voided_at: string | null
-  student: { id: string; name: string; email: string; status: string } | null
+  student: {
+    id: string
+    student_id?: string | null
+    name: string
+    email: string
+    avatar_url?: string | null
+    status: string
+  } | null
   exam: { id: string; slug: string; title: string | null; version_number: number | null } | null
 }
 
@@ -157,6 +207,9 @@ export interface AdminAccountSummary {
   id: string
   name: string
   email: string
+  phone?: string | null
+  department?: string | null
+  avatar_url?: string | null
   status: string
   mfa_enabled: boolean
   last_login_at: string | null
@@ -600,6 +653,37 @@ export const adminApi = {
 
   getStudent: async (id: string, signal?: AbortSignal): Promise<AdminStudentDetail> => {
     const res = await apiGet<AdminStudentDetail>(`/admin/students/${id}`, undefined, { signal })
+    return res.data
+  },
+
+  updateStudent: async (
+    id: string,
+    payload: {
+      name: string
+      student_id?: string | null
+      phone?: string | null
+      department?: string | null
+      batch?: string | null
+    },
+  ): Promise<AdminStudentDetail> => {
+    const res = await apiPut<AdminStudentDetail>(`/admin/students/${id}`, payload)
+    return res.data
+  },
+
+  uploadStudentAvatar: async (id: string, file: File): Promise<AdminStudentDetail> => {
+    const formData = new FormData()
+    formData.append('avatar', file)
+    const res = await apiPost<AdminStudentDetail>(`/admin/students/${id}/avatar`, formData)
+    return res.data
+  },
+
+  deleteStudentAvatar: async (id: string): Promise<AdminStudentDetail> => {
+    const res = await apiDelete<AdminStudentDetail>(`/admin/students/${id}/avatar`)
+    return res.data
+  },
+
+  revokeStudentSessions: async (id: string): Promise<{ revoked_count: number }> => {
+    const res = await apiDelete<{ revoked_count: number }>(`/admin/students/${id}/sessions`)
     return res.data
   },
 

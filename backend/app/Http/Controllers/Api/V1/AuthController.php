@@ -31,12 +31,16 @@ final class AuthController
 
     public function register(RegisterRequest $request): JsonResponse
     {
-        /** @var array{name: string, email: string, password: string} $validated */
+        /** @var array{name: string, email: string, password: string, student_id?: string|null, phone?: string|null, department?: string|null, batch?: string|null} $validated */
         $validated = $request->validated();
 
         $user = new User;
         $user->name = $validated['name'];
         $user->email = $validated['email'];
+        $user->student_id = $validated['student_id'] ?? null;
+        $user->phone = $validated['phone'] ?? null;
+        $user->department = $validated['department'] ?? null;
+        $user->batch = $validated['batch'] ?? null;
         $user->password = $validated['password'];
         // Public registration always creates an active student account (no self-selected roles).
         $user->role = UserRole::Student;

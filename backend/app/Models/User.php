@@ -20,6 +20,11 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $student_id
  * @property string $name
  * @property string $email
+ * @property string|null $phone
+ * @property string|null $department
+ * @property string|null $batch
+ * @property string|null $avatar_path
+ * @property Carbon|null $avatar_updated_at
  * @property string $password
  * @property UserRole $role
  * @property AccountStatus $status
@@ -48,6 +53,9 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'phone',
+        'department',
+        'batch',
     ];
 
     /**
@@ -59,6 +67,7 @@ class User extends Authenticatable
         'remember_token',
         'mfa_secret',
         'mfa_recovery_codes',
+        'avatar_path',
     ];
 
     /**
@@ -76,7 +85,21 @@ class User extends Authenticatable
             'mfa_recovery_codes' => 'encrypted:array',
             'status_changed_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'avatar_updated_at' => 'datetime',
         ];
+    }
+
+    public function avatarUrl(): ?string
+    {
+        if ($this->avatar_path === null || $this->avatar_path === '') {
+            return null;
+        }
+
+        return sprintf(
+            '/api/v1/users/%s/avatar?v=%d',
+            $this->public_id,
+            $this->avatar_updated_at !== null ? $this->avatar_updated_at->timestamp : 0,
+        );
     }
 
     public function isAdmin(): bool

@@ -36,6 +36,9 @@ Route::prefix('v1')->group(function (): void {
 
         Route::get('/me', [AccountController::class, 'me']);
         Route::put('/me/profile', [AccountController::class, 'updateProfile']);
+        Route::post('/me/avatar', [AccountController::class, 'uploadAvatar']);
+        Route::delete('/me/avatar', [AccountController::class, 'deleteAvatar']);
+        Route::get('/users/{user}/avatar', [AccountController::class, 'showAvatar']);
         Route::put('/me/password', [AccountController::class, 'updatePassword']);
         Route::post('/me/confirm-access', [AccountController::class, 'confirmAccess'])->middleware('throttle:sudo');
 
@@ -113,6 +116,10 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/students', [AdminUserController::class, 'students']);
             Route::get('/students/{user}', [AdminUserController::class, 'showStudent']);
+            Route::put('/students/{user}', [AdminUserController::class, 'updateStudent']);
+            Route::post('/students/{user}/avatar', [AdminUserController::class, 'uploadStudentAvatar']);
+            Route::delete('/students/{user}/avatar', [AdminUserController::class, 'deleteStudentAvatar']);
+            Route::delete('/students/{user}/sessions', [AdminUserController::class, 'revokeStudentSessions'])->middleware('sudo');
             Route::post('/students/{user}/suspend', [AdminUserController::class, 'suspend'])->middleware('sudo');
             Route::post('/students/{user}/reactivate', [AdminUserController::class, 'reactivate'])->middleware('sudo');
             Route::post('/students/{user}/deactivate', [AdminUserController::class, 'deactivate'])->middleware('sudo');

@@ -5,10 +5,12 @@
 **A Production-Grade, Server-Authoritative MCQ Assessment Platform**
 
 [![CI Quality Gates](https://github.com/beingmushfiq/Online-Examination-System/actions/workflows/ci.yml/badge.svg)](https://github.com/beingmushfiq/Online-Examination-System/actions/workflows/ci.yml)
-![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%20%7C%208.5-777BB4?logo=php&logoColor=white)
+![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%20%7C%208.4%20%7C%208.5-777BB4?logo=php&logoColor=white)
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
-![React 19](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=111)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![React 19.3](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=111)
+![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4.3-06B6D4?logo=tailwindcss&logoColor=white)
 ![MySQL 8.0](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
 ![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![WCAG 2.2 AA](https://img.shields.io/badge/Accessibility-WCAG%202.2%20AA-0F6B56)
@@ -32,8 +34,10 @@ Unlike basic CRUD quiz prototypes that trust browser timers or leak answer keys 
 - **Immutable Exam Versioning:** Publishing freezes questions, choices, marks, and keys into immutable `exam_versions` and `exam_version_questions` snapshots, isolating historical transcripts and analytics from future bank edits.
 - **Server-Authoritative Timing & Finalization:** UTC deadlines (`expires_at`) capped by optional `hard_cutoff`, strict `2s` save grace window, delayed `FinalizeAttemptAtDeadline` jobs, minute-level `attempts:reconcile-overdue` recovery, and pessimistic `SELECT ... FOR UPDATE` finalization (`ScoreCalculator` + `UNIQUE(attempt_id)`).
 - **Resilient Student Exam Runner:** Tab-scoped `sessionStorage` offline queue preserving earliest unsynced `base_revision`, automatic sequential sync on reconnect, `BroadcastChannel` + SHA-256 server lease single-tab enforcement, and double-submit protection.
-- **Zero-Exposure Answer Keys & Layered Security:** Separate Student/Admin API Resources, Laravel Policies + middleware (`account.active`, `role`, `mfa.required`, `sudo`, `idempotent`), Sanctum `HttpOnly` cookie sessions + CSRF, progressive Redis login lockouts, Admin TOTP MFA + 15-minute Sudo confirmation, `SqlLike` wildcard escaping (`ESCAPE '!'`), OWASP CSV formula neutralization, and append-only `audit_logs`.
-- **Admin Studio & Psychometric Analytics:** Category/Question CRUD, `multipart/form-data` CSV dry-run validation & 500-row atomic import/export, 5-step Exam Builder wizard, Active Attempts monitor & Sudo Void workflow, Result Release/Withhold governance, Student Profile history drawer, Item Facility & Discrimination (`D`) reports, Operations console, and Light/Dark WCAG 2.2 AA editorial design system.
+- **Zero-Exposure Answer Keys & Layered Security:** Separate Student/Admin API Resources, Laravel Policies + middleware (`account.active`, `role`, `mfa.required`, `sudo`, `idempotent`), Sanctum `HttpOnly` cookie sessions + CSRF, progressive Redis login lockouts (strictly enforced in `testing`/`e2e`/`production`, configurable via `OES_LOGIN_RATE_LIMIT_ENABLED` for local dev), Admin TOTP MFA + 15-minute Sudo confirmation, `SqlLike` wildcard escaping (`ESCAPE '!'`), OWASP CSV formula neutralization, and append-only `audit_logs`.
+- **Authenticated Profile Photos & Extended Profiles:** Students and administrators can upload, replace, or remove profile photos (`JPG`, `PNG`, `WebP` up to `2 MB`) processed server-side with PHP GD (center-square crop/resize to `512×512`, stripping EXIF metadata) and served privately via `GET /api/v1/users/{user}/avatar` with strict owner/admin authorization, alongside optional academic metadata (`student_id`, `department`, `batch`, `phone`).
+- **Admin Studio, Detailed Student Overview & Psychometric Analytics:** Category/Question CRUD, `multipart/form-data` CSV dry-run validation & 500-row atomic import/export, 5-step Exam Builder wizard, dedicated full-page **Student Profile Overview** (`/admin/users/students/:studentId`) with performance KPIs, attempts/results/audit tabs, Sudo session revocation, photo & academic metadata editing, Result Release/Withhold governance, Item Facility & Discrimination (`D`) reports, and Operations console.
+- **Responsive Editorial UI (Desktop & Mobile):** Collapsible desktop sidebar (`256px` ↔ `72px` icon rail persisted in `localStorage`), fixed mobile bottom navigation bar with overflow slide drawer, mobile-safe scrollable dialogs, dynamic workspace breadcrumbs, and Light/Dark WCAG 2.2 AA editorial typography (`Newsreader`, `Plus Jakarta Sans`, `JetBrains Mono`).
 
 ---
 
@@ -119,10 +123,12 @@ flowchart LR
 
 | Layer | Technologies Used |
 | --- | --- |
-| **Backend API** | PHP `8.4`/`8.5`, Laravel Framework `^13.0`, Laravel Sanctum `^4.5`, Pragmarx Google2FA `^9.1`, Bacon QR Code `^3.1` |
-| **Frontend SPA** | React `19.3`, TypeScript `5.9` (`strict`), Vite `8.4`, Tailwind CSS `v4`, React Router `^8.5`, TanStack Query `^5.108`, Axios `^1.22`, React Hook Form + Zod `^4.6`, Radix UI, Sonner, Recharts, Motion, GSAP, Lenis |
-| **Data & Caching** | MySQL `8.0` InnoDB (`utf8mb4_unicode_ci`, UTC), Redis (`predis/predis ^3.8`) |
-| **Quality & Testing** | Pest PHP `^4.7`, Larastan `^3.16` (Level 6), Laravel Pint, ESLint `9`, Vitest `5` + RTL + MSW, Playwright + `@axe-core/playwright`, Redocly CLI, Gitleaks |
+| **Backend API** | PHP `^8.3` (verified on `8.5` with `ext-gd`, `ext-fileinfo`, `ext-pdo_mysql`, `ext-sodium`), Laravel Framework `^13.0`, Laravel Sanctum `^4.5`, Pragmarx Google2FA `^9.1`, Bacon QR Code `^3.1` |
+| **Frontend Core** | React `19.3.1`, TypeScript `5.9.3` (`strict`), Vite `8.4.0`, Tailwind CSS `v4.3.5` (`@tailwindcss/vite`), React Router `^8.5.3` |
+| **State, Forms & Data** | TanStack Query `^5.108.4`, Axios `^1.22.0`, React Hook Form `^7.92.0`, `@hookform/resolvers ^7.0.10`, Zod `^4.6.7` |
+| **UI, Charts & Motion** | Radix UI Primitives (`dialog`, `dropdown-menu`, `select`, `tabs`, `tooltip`, `checkbox`, `radio-group`, `popover`, `toast`), Lucide React `^1.87.0`, Sonner `^2.0.8`, Recharts `^3.11.3`, Motion `^15.0.1`, GSAP `^3.15.1`, Lenis `^1.3.30`, Self-hosted Fontsource (`Newsreader`, `Plus Jakarta Sans`, `JetBrains Mono`) |
+| **Data, Storage & Cache** | MySQL `8.0` InnoDB (`utf8mb4_unicode_ci`, UTC, 17 tables), Redis (`predis/predis ^3.8`), Private Laravel `local` disk for authenticated profile images |
+| **Quality & Testing** | Pest PHP `^4.7` (PHPUnit `^12.5`), Larastan `^3.16` (Level 6), Laravel Pint `^1.27`, ESLint `^9.39` (`jsx-a11y`), Oxlint `^1.94`, Prettier `^3.10`, Vitest `^5.1.2` + Testing Library + MSW `^2.15`, Playwright `^1.56` + `@axe-core/playwright ^4.10` + `otpauth ^9.4`, Redocly CLI, Gitleaks |
 
 ### Monorepo Layout
 
@@ -144,7 +150,7 @@ online-examination-system/
 
 1. **Examination Lifecycle (`ExamDraftService` -> `ExamPublicationService` -> `ExamLifecycleService`):** Single active draft enforced by generated column `draft_lock_key`; publishing freezes `exam_version_questions`; closing/reopening/archiving never alters existing attempts or finalized results.
 2. **Attempt Execution & Scoring (`AttemptStartService` -> `AnswerService` -> `AttemptFinalizationService` -> `ScoreCalculator`):** Cryptographic question/option permutation via `random_int()`, 40s tab lease (`X-Attempt-Lease`), optimistic `base_revision` persistence, offline queue auto-flush, row-locked idempotent scoring, and immutable `Result` emission.
-3. **Governance, MFA & Sudo (`MfaService`, `SudoModeService`, `AccountStatusService`, `ResultReleaseService`):** 15-minute Sudo re-authentication required before releasing/withholding results, voiding attempts, suspending/deactivating students, provisioning admins, or triggering operational sweeps.
+3. **Governance, Profiles, MFA & Sudo (`MfaService`, `SudoModeService`, `AccountStatusService`, `UserAvatarService`, `ResultReleaseService`):** 15-minute Sudo re-authentication required before releasing/withholding results, voiding attempts, suspending/deactivating students, revoking student sessions, provisioning admins, or triggering operational sweeps; private GD-normalized profile avatars and full-page Admin Student Profile Overviews (`/admin/users/students/:studentId`).
 
 ---
 
@@ -153,13 +159,13 @@ online-examination-system/
 > Full step-by-step instructions (including Laragon Windows setup & troubleshooting) are available in [`docs/INSTALLATION_GUIDE.md`](docs/INSTALLATION_GUIDE.md).
 
 ### 1. Prerequisites
-- PHP `8.4+` (`pdo_mysql`, `mbstring`, `intl`, `openssl`, `sodium`, `gd`, `zip`, `bcmath`), Composer `2.x`
+- PHP `8.3+` (`pdo_mysql`, `mbstring`, `intl`, `openssl`, `sodium`, `gd`, `fileinfo`, `zip`, `bcmath`), Composer `2.x`
 - Node.js `22+` & npm
 - MySQL `8.0+` (`oes_dev`, `oes_test`, `oes_e2e`) and Redis
 
 ### 2. Environment Configuration (`.env.example`)
 Copy templates before running servers:
-- Backend: [`backend/.env.example`](backend/.env.example) -> `backend/.env` (sets `APP_TIMEZONE=UTC`, `SESSION_DRIVER=database`, `SESSION_DOMAIN=null`, `CACHE_STORE=redis`, `OES_DISPLAY_TIMEZONE=Asia/Dhaka`, `SANCTUM_STATEFUL_DOMAINS=localhost:5173,127.0.0.1:5173,localhost:4173,127.0.0.1:4173`)
+- Backend: [`backend/.env.example`](backend/.env.example) -> `backend/.env` (sets `APP_TIMEZONE=UTC`, `SESSION_DRIVER=database`, `SESSION_DOMAIN=null`, `CACHE_STORE=redis`, `OES_DISPLAY_TIMEZONE=Asia/Dhaka`, `OES_LOGIN_RATE_LIMIT_ENABLED=false` for local dev convenience while staying strictly enabled in `testing`/`e2e`/`production`, and `SANCTUM_STATEFUL_DOMAINS=localhost:5173,127.0.0.1:5173,localhost:4173,127.0.0.1:4173`)
 - Frontend: [`frontend/.env.example`](frontend/.env.example) -> `frontend/.env` (`VITE_API_URL=http://localhost:8000`)
 
 ### 3. Database, Migrations, Seeding & Running Locally
@@ -198,7 +204,7 @@ Visit <http://localhost:5173> and sign in using the seeded demo credentials abov
 
 ## Running Tests
 
-Verified local quality commands (see [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md)):
+Verified local quality gates (currently **74 Pest tests / 572 assertions** on backend, **13 Vitest suites / 45 tests** on frontend, Larastan Level 6 with **0 errors**, and ESLint + `tsc -b` with **0 errors**; see [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md)):
 
 ```bash
 # Backend formatting, Larastan Level 6, and Pest (MySQL oes_test + Redis)

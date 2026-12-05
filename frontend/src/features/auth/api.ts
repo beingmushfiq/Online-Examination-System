@@ -16,6 +16,10 @@ export const authApi = {
   register: async (payload: {
     name: string
     email: string
+    student_id?: string
+    phone?: string
+    department?: string
+    batch?: string
     password: string
     password_confirmation: string
   }): Promise<{ user: UserProfile | null; verification_required?: boolean; message: string }> => {
@@ -61,8 +65,25 @@ export const authApi = {
     return res.message
   },
 
-  updateProfile: async (name: string): Promise<UserProfile> => {
-    const res = await apiPut<{ user: UserProfile }>('/me/profile', { name })
+  updateProfile: async (payload: {
+    name: string
+    phone?: string | null
+    department?: string | null
+    batch?: string | null
+  }): Promise<UserProfile> => {
+    const res = await apiPut<{ user: UserProfile }>('/me/profile', payload)
+    return res.data.user
+  },
+
+  uploadAvatar: async (file: File): Promise<UserProfile> => {
+    const formData = new FormData()
+    formData.append('avatar', file)
+    const res = await apiPost<{ user: UserProfile }>('/me/avatar', formData)
+    return res.data.user
+  },
+
+  deleteAvatar: async (): Promise<UserProfile> => {
+    const res = await apiDelete<{ user: UserProfile }>('/me/avatar')
     return res.data.user
   },
 
