@@ -46,8 +46,8 @@ test.describe('Phase 1, 7 & UI Polish Accessibility & Interaction Suite (WCAG 2.
       await toggle.click()
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#11151C')
-      // Wait for Button transition-colors duration-150 to settle before computing contrast ratios
-      await page.waitForTimeout(250)
+      // Wait for 420ms radial View Transition + button CSS transitions to settle before contrast scan
+      await page.waitForTimeout(500)
 
       const darkResults = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -82,8 +82,14 @@ test.describe('Phase 1, 7 & UI Polish Accessibility & Interaction Suite (WCAG 2.
     await page.waitForLoadState('networkidle')
 
     await expect(page.getByText('Student Portal & Timed Examination Runner')).toBeVisible()
+    await expect(page).toHaveTitle(/Online Examination System/)
     await page.getByRole('tab', { name: 'Admin Studio' }).click()
     await expect(page.getByText('Admin Studio & Operations Console')).toBeVisible()
+
+    // Check head favicons, manifest & description meta tags
+    await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/favicon.svg')
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/site.webmanifest')
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /server-authoritative/i)
 
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

@@ -1,5 +1,6 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { cn } from '@/lib/cn'
 
 export type ThemeMode = 'light' | 'dark'
@@ -61,13 +62,39 @@ export function applyStoredTheme(): ThemeMode {
   return resolved
 }
 
+interface ViewTransitionDocument {
+  startViewTransition?: (callback: () => void) => {
+    ready: Promise<void>
+    finished: Promise<void>
+  }
+}
+
+function getTransitionOrigin(originEl?: HTMLElement | null): { x: number; y: number } {
+  if (typeof window === 'undefined') {
+    return { x: 0, y: 0 }
+  }
+  if (originEl) {
+    const rect = originEl.getBoundingClientRect()
+    if (rect.width > 0 || rect.height > 0) {
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      }
+    }
+  }
+  return {
+    x: window.innerWidth / 2,
+    y: window.innerHeight / 2,
+  }
+}
+
 interface ThemeContextValue {
   theme: ThemeMode
   resolvedTheme: ThemeMode
   preference: ThemePreference
-  setTheme: (theme: ThemeMode) => void
-  setPreference: (pref: ThemePreference) => void
-  toggleTheme: () => void
+  setTheme: (theme: ThemeMode, originEl?: HTMLElement | null) => void
+  setPreference: (pref: ThemePreference, originEl?: HTMLElement | null) => void
+  toggleTheme: (originEl?: HTMLElement | null) => void
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -81,9 +108,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(() => getStoredThemePreference())
-  const [systemTheme, setSystemTheme] = useState<ThemeMode>(() =>
-    resolveThemePreference('system'),
-  )
+  const [systemTheme, setSystemTheme] = useState<ThemeMode>(() => resolveThemePreference('system'))
 
   const resolvedTheme: ThemeMode = preference === 'system' ? systemTheme : preference
 
@@ -110,20 +135,84 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', sync)
   }, [])
 
-  const setPreference = useCallback((next: ThemePreference) => {
-    setPreferenceState(next)
-  }, [])
+  const applyWithRadialTransition = useCallback(
+    (nextPref: ThemePreference, originEl?: HTMLElement | null) => {
+      const nextResolved = nextPref === 'system' ? systemTheme : nextPref
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  const setTheme = useCallback((next: ThemeMode) => {
-    setPreferenceState(next)
-  }, [])
+      const docWithVt =
+        typeof document !== 'undefined' ? (document as unknown as ViewTransitionDocument) : null
 
-  const toggleTheme = useCallback(() => {
-    setPreferenceState((prev) => {
-      const current = prev === 'system' ? systemTheme : prev
-      return current === 'dark' ? 'light' : 'dark'
-    })
-  }, [systemTheme])
+      if (
+        !docWithVt ||
+        typeof docWithVt.startViewTransition !== 'function' ||
+        reducedMotion ||
+        nextResolved === resolvedTheme
+      ) {
+        setPreferenceState(nextPref)
+        return
+      }
+
+      const { x, y } = getTransitionOrigin(originEl)
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      )
+
+      const transition = docWithVt.startViewTransition(() => {
+        applyTheme(nextResolved)
+        flushSync(() => {
+          setPreferenceState(nextPref)
+        })
+      })
+
+      void transition.ready
+        .then(() => {
+          if (typeof document.documentElement.animate === 'function') {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${endRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 420,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)',
+              },
+            )
+          }
+        })
+        .catch(() => undefined)
+    },
+    [resolvedTheme, systemTheme],
+  )
+
+  const setPreference = useCallback(
+    (next: ThemePreference, originEl?: HTMLElement | null) => {
+      applyWithRadialTransition(next, originEl)
+    },
+    [applyWithRadialTransition],
+  )
+
+  const setTheme = useCallback(
+    (next: ThemeMode, originEl?: HTMLElement | null) => {
+      applyWithRadialTransition(next, originEl)
+    },
+    [applyWithRadialTransition],
+  )
+
+  const toggleTheme = useCallback(
+    (originEl?: HTMLElement | null) => {
+      const next: ThemeMode = resolvedTheme === 'dark' ? 'light' : 'dark'
+      applyWithRadialTransition(next, originEl)
+    },
+    [applyWithRadialTransition, resolvedTheme],
+  )
 
   const value = useMemo(
     () => ({
@@ -155,10 +244,14 @@ export function ThemeToggle({
   const isDark = resolvedTheme === 'dark'
   const label = isDark ? 'Switch to light theme' : 'Switch to dark theme'
 
+  const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
+    toggleTheme(e.currentTarget)
+  }
+
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={handleClick}
       aria-label={label}
       aria-pressed={isDark}
       title={label}
@@ -211,12 +304,10 @@ export function ThemePreferenceSelector({
             type="button"
             role="radio"
             aria-checked={selected}
-            onClick={() => setPreference(opt.value)}
+            onClick={(e) => setPreference(opt.value, e.currentTarget)}
             className={cn(
               'inline-flex items-center justify-center gap-1.5 rounded-[5px] px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer',
-              selected
-                ? 'bg-surface text-ink shadow-xs'
-                : 'text-ink-muted hover:text-ink',
+              selected ? 'bg-surface text-ink shadow-xs' : 'text-ink-muted hover:text-ink',
             )}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />

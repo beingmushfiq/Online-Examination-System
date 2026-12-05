@@ -7,6 +7,7 @@ import {
   ThemeToggle,
   applyStoredTheme,
 } from './theme'
+import { resolveRouteTitle } from '@/app/RouteTitleSync'
 
 function mockMatchMedia(matches: boolean) {
   Object.defineProperty(window, 'matchMedia', {
@@ -78,5 +79,41 @@ describe('theme management', () => {
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('system')
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#11151C')
+  })
+
+  it('invokes circular View Transitions API starting from toggle button center when supported', () => {
+    const animateSpy = vi.fn()
+    document.documentElement.animate = animateSpy
+    const startViewTransition = vi.fn((cb: () => void) => {
+      cb()
+      return {
+        ready: Promise.resolve(),
+        finished: Promise.resolve(),
+      }
+    })
+    Object.defineProperty(document, 'startViewTransition', {
+      value: startViewTransition,
+      configurable: true,
+    })
+
+    render(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /switch to dark theme/i }))
+    expect(startViewTransition).toHaveBeenCalledTimes(1)
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    delete (document as { startViewTransition?: unknown }).startViewTransition
+  })
+
+  it('resolves clean per-route SEO document titles', () => {
+    expect(resolveRouteTitle('/')).toContain('Online Examination System')
+    expect(resolveRouteTitle('/login')).toBe('Sign In — Online Examination System')
+    expect(resolveRouteTitle('/student/attempts/01TEST')).toBe(
+      'Active Examination — Student Portal · OES',
+    )
+    expect(resolveRouteTitle('/admin/questions')).toBe('Question Bank — Admin Studio · OES')
   })
 })

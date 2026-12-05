@@ -1,0 +1,23 @@
+{
+  "name": "Online Examination System",
+  "short_name": "OES",
+  "description": "Dependable, server-authoritative online MCQ examination platform with Student Portal and Admin Studio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8F6",
+  "theme_color": "#3157E8",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

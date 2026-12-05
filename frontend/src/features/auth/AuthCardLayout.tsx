@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Card, CardBody } from '@/components/ui'
+import { BrandLogo, Card, CardBody } from '@/components/ui'
 import { ThemeToggle } from '@/lib/theme/theme'
 
 export interface AuthCardLayoutProps {
@@ -27,12 +27,7 @@ export function AuthCardLayout({ title, subtitle, children, footer }: AuthCardLa
       >
         <div className="mb-8 text-center">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-5">
-            <span className="h-9 w-9 rounded-md bg-ink text-surface font-serif text-base flex items-center justify-center">
-              O
-            </span>
-            <span className="font-semibold text-sm tracking-tight text-ink">
-              Online Examination System
-            </span>
+            <BrandLogo size="lg" showWordmark />
           </Link>
           <h1 className="font-serif text-3xl font-medium tracking-tight text-ink">{title}</h1>
           <p className="mt-1.5 text-sm text-ink-muted">{subtitle}</p>

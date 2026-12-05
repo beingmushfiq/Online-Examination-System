@@ -15,6 +15,7 @@ import { UiGalleryPage } from '@/features/dev/UiGalleryPage'
 import { LandingPage } from '@/features/public/LandingPage'
 import { StudentShell } from '@/features/student/StudentShell'
 import { GuestOnly, RequireAuth, RequireRole } from './guards'
+import { RootRouteFrame } from './RouteTitleSync'
 
 const StudentDashboardPage = lazy(() =>
   import('@/features/student/StudentDashboardPage').then((m) => ({ default: m.StudentDashboardPage })),
@@ -101,7 +102,10 @@ function NotFoundPage() {
 }
 
 export const router = createBrowserRouter([
-  { path: '/', element: <LandingPage /> },
+  {
+    element: <RootRouteFrame />,
+    children: [
+      { path: '/', element: <LandingPage /> },
   {
     path: '/login',
     element: (
@@ -321,7 +325,9 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  ...(import.meta.env.DEV ? [{ path: '/_ui', element: <UiGalleryPage /> }] : []),
-  { path: '/dashboard', element: <Navigate to="/student" replace /> },
-  { path: '*', element: <NotFoundPage /> },
+      ...(import.meta.env.DEV ? [{ path: '/_ui', element: <UiGalleryPage /> }] : []),
+      { path: '/dashboard', element: <Navigate to="/student" replace /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
 ])

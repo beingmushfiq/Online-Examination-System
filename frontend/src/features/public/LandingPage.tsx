@@ -13,7 +13,7 @@ import {
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { BackToTopButton, Badge, Button, Card, CardBody, ScrollProgressBar } from '@/components/ui'
+import { BackToTopButton, Badge, BrandLogo, Button, Card, CardBody, ScrollProgressBar } from '@/components/ui'
 import { useCurrentUser } from '@/features/auth/useAuth'
 import { cn } from '@/lib/cn'
 import { ThemeToggle } from '@/lib/theme/theme'
@@ -165,9 +165,7 @@ export function LandingPage() {
       <header className="border-b border-border bg-surface/90 backdrop-blur-xs sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <span className="h-8 w-8 rounded-md bg-ink text-surface font-serif text-base flex items-center justify-center">
-              O
-            </span>
+            <BrandLogo size="md" />
             <span className="font-semibold text-sm tracking-tight text-ink sm:hidden">OES</span>
             <span className="font-semibold text-sm tracking-tight text-ink hidden sm:inline">
               Online Examination System
