@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Award, BookOpen, CalendarClock, CheckCircle2, Clock, Play } from 'lucide-react'
 import { Link } from 'react-router'
 import {
+  AnimatedNumber,
   Badge,
   Button,
   Card,
@@ -58,25 +59,29 @@ export function StudentDashboardPage() {
   const metricCards = [
     {
       label: 'Available Exams',
-      value: String(summary.available_exams_count),
+      value: summary.available_exams_count,
+      isPercent: false,
       icon: BookOpen,
       to: '/student/exams',
     },
     {
       label: 'Completed Attempts',
-      value: String(summary.completed_attempts_count),
+      value: summary.completed_attempts_count,
+      isPercent: false,
       icon: CheckCircle2,
       to: '/student/results',
     },
     {
       label: 'Passed Exams',
-      value: String(summary.passed_count),
+      value: summary.passed_count,
+      isPercent: false,
       icon: Award,
       to: '/student/results',
     },
     {
       label: 'Average Score',
-      value: summary.average_percentage !== null ? formatPercentage(summary.average_percentage) : '—',
+      value: summary.average_percentage,
+      isPercent: true,
       icon: Clock,
       to: '/student/results',
     },
@@ -129,12 +134,18 @@ export function StudentDashboardPage() {
           const Icon = item.icon
           return (
             <Link key={item.label} to={item.to} className="group block">
-              <Card className="transition-colors group-hover:border-border-strong">
+              <Card interactive>
                 <CardBody className="flex items-start justify-between gap-3">
                   <div className="space-y-1.5">
                     <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">{item.label}</p>
                     <p className="font-mono text-2xl sm:text-3xl font-semibold tracking-tight text-ink tabular-nums">
-                      {item.value}
+                      {item.value === null ? (
+                        '—'
+                      ) : item.isPercent ? (
+                        <AnimatedNumber value={item.value} decimals={2} suffix="%" />
+                      ) : (
+                        <AnimatedNumber value={item.value} />
+                      )}
                     </p>
                   </div>
                   <div className="rounded-md bg-surface-subtle p-2 text-ink-muted group-hover:text-accent">

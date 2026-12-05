@@ -3,6 +3,7 @@ import { ArrowLeft, Award, BarChart3, CheckCircle2, Target } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts'
 import {
+  AnimatedNumber,
   Badge,
   Button,
   Card,
@@ -19,12 +20,14 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@/components/ui'
+import { useChartTheme } from '@/lib/charts/useChartTheme'
 import { queryKeys } from '@/lib/query/keys'
 import { formatPercentage } from '@/lib/time/format'
 import { adminApi } from './api'
 
 export function ExamAnalyticsPage() {
   const { examId } = useParams<{ examId: string }>()
+  const chartTheme = useChartTheme()
 
   const reportQuery = useQuery({
     queryKey: queryKeys.admin.examReport(examId ?? ''),
@@ -82,14 +85,20 @@ export function ExamAnalyticsPage() {
         <Card>
           <CardBody className="space-y-1">
             <p className="text-xs uppercase tracking-wider text-ink-muted">Evaluated Attempts</p>
-            <p className="font-mono text-3xl font-semibold text-ink tabular-nums">{summary.total_results}</p>
+            <p className="font-mono text-3xl font-semibold text-ink tabular-nums">
+              <AnimatedNumber value={summary.total_results} />
+            </p>
           </CardBody>
         </Card>
         <Card>
           <CardBody className="space-y-1">
             <p className="text-xs uppercase tracking-wider text-ink-muted">Pass Rate</p>
             <p className="font-mono text-3xl font-semibold text-ink tabular-nums">
-              {summary.pass_rate !== null ? formatPercentage(summary.pass_rate) : '—'}
+              {summary.pass_rate !== null ? (
+                <AnimatedNumber value={summary.pass_rate} decimals={1} suffix="%" />
+              ) : (
+                '—'
+              )}
             </p>
           </CardBody>
         </Card>
@@ -135,14 +144,20 @@ export function ExamAnalyticsPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E4E4E7" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#52525B' }} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: '#52525B' }} tickLine={false} axisLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} vertical={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: chartTheme.axis }} tickLine={false} axisLine={{ stroke: chartTheme.grid }} />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: chartTheme.axis }} tickLine={false} axisLine={false} />
                   <RechartsTooltip
-                    cursor={{ fill: '#F4F4F5' }}
-                    contentStyle={{ backgroundColor: '#FFFFFF', borderColor: '#E4E4E7', borderRadius: '8px', fontSize: '12px' }}
+                    cursor={{ fill: chartTheme.cursor }}
+                    contentStyle={{
+                      backgroundColor: chartTheme.tooltipBg,
+                      borderColor: chartTheme.tooltipBorder,
+                      color: chartTheme.tooltipInk,
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                    }}
                   />
-                  <Bar dataKey="correct_rate" name="Correct %" fill="#3157E8" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="correct_rate" name="Correct %" fill={chartTheme.primary} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

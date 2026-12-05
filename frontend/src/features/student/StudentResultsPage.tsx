@@ -52,7 +52,7 @@ export function StudentResultsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Results &amp; Attempt History"
+        title="Results & Attempt History"
         description="Review your completed examination attempts, released transcripts, and per-question evaluations."
       />
 

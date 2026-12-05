@@ -106,7 +106,7 @@ export function StudentExamsPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {examsQuery.data.items.map((exam) => (
-              <Card key={exam.id} className="flex flex-col justify-between">
+              <Card key={exam.id} interactive className="flex flex-col justify-between">
                 <CardBody className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1 min-w-0">

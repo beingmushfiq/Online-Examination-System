@@ -97,7 +97,7 @@ export function OperationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Operations &amp; System Settings"
+        title="Operations & System Settings"
         description="Monitor database/Redis connectivity, background queues, and run sudo-protected recovery sweeps."
         actions={
           <Button variant="secondary" size="sm" onClick={() => void opsQuery.refetch()}>

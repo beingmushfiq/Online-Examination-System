@@ -5,6 +5,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### UI Polish & Interaction Upgrade
+- Upgraded editorial typography to `Newsreader` + `Plus Jakarta Sans Variable` + `JetBrains Mono Variable` (`@fontsource-variable/jetbrains-mono`) and refined `tokens.css` with semantic `info` tokens, architectural elevation levels, smooth transitions (honoring `prefers-reduced-motion`), and theme-aware Recharts variables (`useChartTheme.ts`).
+- Expanded [theme.tsx](frontend/src/lib/theme/theme.tsx) to support `light | dark | system` (light-first default), live OS `matchMedia` listeners, `<meta name="theme-color">` sync, quick header `<ThemeToggle />`, and 3-way `<ThemePreferenceSelector />` in Account & User Menu.
+- Replaced custom Radix Toast with `Sonner` (`Toaster` themed to CSS tokens, icons, action buttons, ID deduplication, and global network drop/restore + session-expiry alerts) while preserving `useToast().notify()`.
+- Added reusable interaction primitives (`AnimatedNumber`, `CopyButton`, `PasswordInput`, `ScrollProgressBar`, `BackToTopButton`), `Motion` `layoutId` active indicators (`WorkspaceLayout`, `Tabs`), focus-trapped Radix mobile drawer, and interactive `Card` hover lifts.
+- Elevated `LandingPage` with GSAP staggered hero choreography, scoped `Lenis` smooth scrolling (`/` only), interactive Dual-Workspace switcher, lifecycle timeline, and mobile responsive header optimization (`390px` zero-overflow).
+- Wrapped `/account/security` cleanly inside role-aware `AccountShell`, removed HTML entity typos in `StudentResultsPage`/`OperationsPage`, and configured Vite `manualChunks` reducing the main entry bundle from `849 kB` to `202 kB`.
+
 ### Phase 8 — Production Deployment Templates & Academic Submission Package
 - Added full Ubuntu 24.04 VPS deployment blueprints under `deploy/`: TLS Nginx virtual hosts (`app.example.com`, `api.example.com`), PHP-FPM 8.5 pool (`oes-fpm.conf`), Supervisor queue worker config (`oes-worker.conf`), Cron scheduler & nightly backup schedule (`oes-scheduler`), `.env.production.example`, atomic `deploy-vps.sh`, and manual `workflow_dispatch` SSH workflow (`.github/workflows/deploy.yml`).
 - Updated `docs/operations/deployment-runbook.md`, `docs/defect-register.md`, and `docs/requirements-traceability.md` to final verified state.

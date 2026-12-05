@@ -1,84 +1,105 @@
-import * as ToastPrimitive from '@radix-ui/react-toast'
-import { X } from 'lucide-react'
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
-import { cn } from '@/lib/cn'
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
+import { Toaster, toast } from 'sonner'
+import { useTheme } from '@/lib/theme/theme'
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'danger'
 
-interface ToastItem {
-  id: string
+export interface ToastInput {
+  id?: string
   title: string
   description?: string
-  tone: ToastTone
+  tone?: ToastTone
+  duration?: number
+  action?: {
+    label: string
+    onClick: () => void
+  }
 }
 
 interface ToastContextValue {
-  notify: (input: { title: string; description?: string; tone?: ToastTone }) => void
+  notify: (input: ToastInput) => string | number
+  loading: (title: string, description?: string, id?: string) => string | number
+  dismiss: (id?: string | number) => void
+  promise: typeof toast.promise
+}
+
+export function triggerAppToast(input: ToastInput): string | number {
+  const options = {
+    id: input.id,
+    description: input.description,
+    duration: input.duration ?? (input.tone === 'danger' ? 6000 : 4200),
+    action: input.action
+      ? {
+          label: input.action.label,
+          onClick: input.action.onClick,
+        }
+      : undefined,
+  }
+
+  switch (input.tone) {
+    case 'success':
+      return toast.success(input.title, options)
+    case 'danger':
+      return toast.error(input.title, options)
+    case 'warning':
+      return toast.warning(input.title, options)
+    case 'info':
+    default:
+      return toast.info(input.title, options)
+  }
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null)
 
-const toneBorder: Record<ToastTone, string> = {
-  info: 'border-l-accent',
-  success: 'border-l-success',
-  warning: 'border-l-warning',
-  danger: 'border-l-danger',
-}
-
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<ToastItem[]>([])
+  const { resolvedTheme } = useTheme()
 
-  const notify = useCallback((input: { title: string; description?: string; tone?: ToastTone }) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-    setItems((prev) => [
-      ...prev.slice(-3),
-      { id, title: input.title, description: input.description, tone: input.tone ?? 'info' },
-    ])
+  const notify = useCallback((input: ToastInput) => triggerAppToast(input), [])
+  const loading = useCallback(
+    (title: string, description?: string, id?: string) =>
+      toast.loading(title, { id, description }),
+    [],
+  )
+  const dismiss = useCallback((id?: string | number) => {
+    toast.dismiss(id)
   }, [])
 
-  const remove = useCallback((id: string) => {
-    setItems((prev) => prev.filter((item) => item.id !== id))
-  }, [])
-
-  const value = useMemo(() => ({ notify }), [notify])
+  const value = useMemo(
+    () => ({
+      notify,
+      loading,
+      dismiss,
+      promise: toast.promise,
+    }),
+    [notify, loading, dismiss],
+  )
 
   return (
     <ToastContext.Provider value={value}>
-      <ToastPrimitive.Provider swipeDirection="right" duration={4500}>
-        {children}
-        {items.map((item) => (
-          <ToastPrimitive.Root
-            key={item.id}
-            open
-            onOpenChange={(open) => {
-              if (!open) remove(item.id)
-            }}
-            className={cn(
-              'rounded-md border border-border border-l-4 bg-surface px-4 py-3 shadow-sm flex items-start justify-between gap-3',
-              toneBorder[item.tone],
-            )}
-          >
-            <div className="min-w-0">
-              <ToastPrimitive.Title className="text-sm font-semibold text-ink">
-                {item.title}
-              </ToastPrimitive.Title>
-              {item.description && (
-                <ToastPrimitive.Description className="mt-0.5 text-xs text-ink-muted">
-                  {item.description}
-                </ToastPrimitive.Description>
-              )}
-            </div>
-            <ToastPrimitive.Close
-              aria-label="Dismiss notification"
-              className="rounded-sm p-1 text-ink-muted hover:text-ink cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </ToastPrimitive.Close>
-          </ToastPrimitive.Root>
-        ))}
-        <ToastPrimitive.Viewport className="fixed bottom-4 right-4 z-[60] flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-2 outline-none" />
-      </ToastPrimitive.Provider>
+      {children}
+      <Toaster
+        theme={resolvedTheme}
+        position="bottom-right"
+        closeButton
+        visibleToasts={4}
+        gap={8}
+        toastOptions={{
+          classNames: {
+            toast:
+              '!bg-surface !text-ink !border !border-border !shadow-sm !rounded-md !font-sans',
+            title: '!text-sm !font-semibold !text-ink',
+            description: '!text-xs !text-ink-muted',
+            actionButton:
+              '!bg-accent !text-accent-fg hover:!bg-accent-hover !text-xs !font-medium !rounded-sm',
+            cancelButton: '!bg-surface-subtle !text-ink !text-xs !rounded-sm',
+            closeButton: '!bg-surface !border !border-border !text-ink-muted hover:!text-ink',
+            success: '!border-l-4 !border-l-success',
+            error: '!border-l-4 !border-l-danger',
+            warning: '!border-l-4 !border-l-warning',
+            info: '!border-l-4 !border-l-accent',
+          },
+        }}
+      />
     </ToastContext.Provider>
   )
 }

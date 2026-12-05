@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
-import { Button, FormField, Input } from '@/components/ui'
+import { Button, FormField, Input, PasswordInput } from '@/components/ui'
 import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
 import { authApi } from './api'
@@ -111,9 +111,8 @@ export function RegisterPage() {
           hint="Minimum 10 characters with uppercase, lowercase, and a number."
           error={errors.password?.message}
         >
-          <Input
+          <PasswordInput
             id="reg-password"
-            type="password"
             autoComplete="new-password"
             hasError={Boolean(errors.password)}
             {...register('password')}
@@ -126,9 +125,8 @@ export function RegisterPage() {
           required
           error={errors.password_confirmation?.message}
         >
-          <Input
+          <PasswordInput
             id="reg-confirm"
-            type="password"
             autoComplete="new-password"
             hasError={Boolean(errors.password_confirmation)}
             {...register('password_confirmation')}

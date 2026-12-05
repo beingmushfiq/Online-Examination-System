@@ -3,6 +3,7 @@ import { createBrowserRouter, Link, Navigate } from 'react-router'
 import type { ReactNode } from 'react'
 import { Button, ErrorState, Skeleton } from '@/components/ui'
 import { AccountSecurityPage } from '@/features/account/AccountSecurityPage'
+import { AccountShell } from '@/features/account/AccountShell'
 import { AdminShell } from '@/features/admin/AdminShell'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
@@ -146,11 +147,15 @@ export const router = createBrowserRouter([
     path: '/account/security',
     element: (
       <RequireAuth>
-        <div className="min-h-screen bg-canvas py-10 px-4 sm:px-8">
-          <AccountSecurityPage />
-        </div>
+        <AccountShell />
       </RequireAuth>
     ),
+    children: [
+      {
+        index: true,
+        element: <AccountSecurityPage />,
+      },
+    ],
   },
   {
     path: '/student',

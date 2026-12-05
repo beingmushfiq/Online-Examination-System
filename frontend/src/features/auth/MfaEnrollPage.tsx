@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import type { z } from 'zod'
-import { Badge, Button, Card, CardBody, FormField, Input, PageHeader, useToast } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CopyButton, FormField, Input, PageHeader, useToast } from '@/components/ui'
 import { ApiError } from '@/lib/api/error'
 import type { MfaEnrollPayload } from '@/lib/api/types'
 import { queryKeys } from '@/lib/query/keys'
@@ -89,9 +89,12 @@ export function MfaEnrollPage() {
           <CardBody className="space-y-6">
             {recoveryCodes ? (
               <div className="space-y-5">
-                <div className="flex items-center gap-2 text-success">
-                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                  <h2 className="text-base font-semibold">Save your recovery codes</h2>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-success">
+                    <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                    <h2 className="text-base font-semibold">Save your recovery codes</h2>
+                  </div>
+                  <CopyButton value={recoveryCodes.join('\n')} label="Copy all" size="sm" />
                 </div>
                 <p className="text-sm text-ink-muted">
                   Each recovery code works once if you lose access to your authenticator device. They

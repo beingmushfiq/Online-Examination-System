@@ -5,6 +5,7 @@ import {
   Badge,
   Card,
   CardBody,
+  CopyButton,
   EmptyState,
   ErrorState,
   Input,
@@ -117,8 +118,11 @@ export function AuditLogsPage() {
                       {entry.actor_role && <div className="text-xs text-ink-muted">{entry.actor_role}</div>}
                     </TableCell>
                     <TableCell>
-                      <div className="text-xs font-mono text-ink-muted">
-                        {entry.target_type ?? '—'} {entry.target_id ? `(${entry.target_id.slice(0, 8)}…)` : ''}
+                      <div className="flex items-center gap-2 text-xs font-mono text-ink-muted">
+                        <span>
+                          {entry.target_type ?? '—'} {entry.target_id ? `(${entry.target_id.slice(0, 8)}…)` : ''}
+                        </span>
+                        {entry.target_id && <CopyButton value={entry.target_id} label="ID" />}
                       </div>
                       {entry.reason && <p className="text-xs text-ink mt-0.5">{entry.reason}</p>}
                     </TableCell>

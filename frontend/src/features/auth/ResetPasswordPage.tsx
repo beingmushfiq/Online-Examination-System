@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { z } from 'zod'
-import { Button, FormField, Input, useToast } from '@/components/ui'
+import { Button, FormField, Input, PasswordInput, useToast } from '@/components/ui'
 import { ApiError } from '@/lib/api/error'
 import { authApi } from './api'
 import { AuthCardLayout } from './AuthCardLayout'
@@ -70,9 +70,8 @@ export function ResetPasswordPage() {
           hint="Minimum 10 characters with uppercase, lowercase, and a number."
           error={errors.password?.message}
         >
-          <Input
+          <PasswordInput
             id="reset-password"
-            type="password"
             autoComplete="new-password"
             hasError={Boolean(errors.password)}
             {...register('password')}
@@ -84,9 +83,8 @@ export function ResetPasswordPage() {
           required
           error={errors.password_confirmation?.message}
         >
-          <Input
+          <PasswordInput
             id="reset-confirm"
-            type="password"
             autoComplete="new-password"
             hasError={Boolean(errors.password_confirmation)}
             {...register('password_confirmation')}

@@ -20,7 +20,7 @@ export function DropdownContent({
         align={align}
         sideOffset={6}
         className={cn(
-          'z-50 min-w-48 rounded-md border border-border bg-surface p-1 shadow-sm',
+          'z-50 min-w-48 rounded-md border border-border bg-surface p-1 shadow-md oes-animate-popover',
           className,
         )}
       >

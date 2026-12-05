@@ -1,7 +1,23 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { Button, Dialog, DialogContent, DialogTrigger, ErrorState, FormField, Input, RadioOptionGroup } from './index'
+import {
+  AnimatedNumber,
+  Button,
+  CopyButton,
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+  ErrorState,
+  FormField,
+  Input,
+  PasswordInput,
+  RadioOptionGroup,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from './index'
 
 describe('Design system UI primitives', () => {
   it('disables Button and sets aria-busy when loading', () => {
@@ -66,5 +82,54 @@ describe('Design system UI primitives', () => {
     expect(screen.getByText('Confirm Submission')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Close dialog' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('toggles password visibility via PasswordInput reveal button', async () => {
+    const user = userEvent.setup()
+    render(
+      <FormField id="secret-field" label="Password">
+        <PasswordInput id="secret-field" />
+      </FormField>,
+    )
+    const input = screen.getByLabelText('Password') as HTMLInputElement
+    expect(input.type).toBe('password')
+    await user.click(screen.getByRole('button', { name: 'Reveal secret characters' }))
+    expect(input.type).toBe('text')
+    await user.click(screen.getByRole('button', { name: 'Hide secret characters' }))
+    expect(input.type).toBe('password')
+  })
+
+  it('copies value via CopyButton and shows feedback', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    render(<CopyButton value="OES-REQ-99" label="Copy ID" />)
+    await user.click(screen.getByRole('button', { name: /Copy ID/i }))
+    expect(writeText).toHaveBeenCalledWith('OES-REQ-99')
+    expect(await screen.findByText('Copied')).toBeInTheDocument()
+  })
+
+  it('switches Tabs panels and renders AnimatedNumber cleanly', async () => {
+    const user = userEvent.setup()
+    render(
+      <div>
+        <AnimatedNumber value={42} suffix="%" />
+        <Tabs defaultValue="one">
+          <TabsList>
+            <TabsTrigger value="one">Tab One</TabsTrigger>
+            <TabsTrigger value="two">Tab Two</TabsTrigger>
+          </TabsList>
+          <TabsContent value="one">First panel</TabsContent>
+          <TabsContent value="two">Second panel</TabsContent>
+        </Tabs>
+      </div>,
+    )
+    expect(screen.getByText('First panel')).toBeVisible()
+    await user.click(screen.getByRole('tab', { name: 'Tab Two' }))
+    expect(screen.getByText('Second panel')).toBeVisible()
   })
 })

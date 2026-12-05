@@ -10,7 +10,7 @@ export function Tooltip({ content, children }: { content: string; children: Reac
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
           sideOffset={6}
-          className="z-50 rounded-sm bg-ink px-2.5 py-1.5 text-xs text-surface shadow-sm"
+          className="z-50 rounded-sm bg-ink px-2.5 py-1.5 text-xs text-surface shadow-sm oes-animate-popover"
         >
           {content}
           <TooltipPrimitive.Arrow className="fill-ink" />

@@ -16,7 +16,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-accent text-accent-fg hover:bg-accent-hover border border-transparent shadow-xs disabled:opacity-55',
   secondary:
-    'bg-surface text-ink border border-border-strong hover:bg-surface-subtle disabled:opacity-55',
+    'bg-surface text-ink border border-border-strong hover:bg-surface-subtle hover:border-ink-subtle/40 disabled:opacity-55',
   ghost: 'bg-transparent text-ink hover:bg-surface-subtle border border-transparent disabled:opacity-55',
   danger: 'bg-danger text-danger-fg hover:opacity-92 border border-transparent shadow-xs disabled:opacity-55',
 }
@@ -38,7 +38,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex items-center justify-center font-medium transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed select-none whitespace-nowrap',
+        'inline-flex items-center justify-center font-medium transition-all duration-150 enabled:active:scale-[0.985] cursor-pointer disabled:cursor-not-allowed select-none whitespace-nowrap',
         variantClasses[variant],
         sizeClasses[size],
         className,

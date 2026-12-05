@@ -12,6 +12,7 @@ import {
 import { Link } from 'react-router'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts'
 import {
+  AnimatedNumber,
   Badge,
   Button,
   Card,
@@ -29,6 +30,7 @@ import {
   TableRow,
 } from '@/components/ui'
 import { useCurrentUser } from '@/features/auth/useAuth'
+import { useChartTheme } from '@/lib/charts/useChartTheme'
 import { queryKeys } from '@/lib/query/keys'
 import { formatDateTime, formatPercentage } from '@/lib/time/format'
 import { adminApi } from './api'
@@ -43,6 +45,7 @@ function visibilityTone(visibility: string): 'success' | 'warning' | 'danger' | 
 export function AdminDashboardPage() {
   const { data: user } = useCurrentUser()
   const timezone = user?.display_timezone ?? 'UTC'
+  const chartTheme = useChartTheme()
 
   const dashboardQuery = useQuery({
     queryKey: queryKeys.admin.dashboard,
@@ -138,12 +141,12 @@ export function AdminDashboardPage() {
           const Icon = item.icon
           return (
             <Link key={item.label} to={item.to} className="group block">
-              <Card className="transition-colors group-hover:border-border-strong">
+              <Card interactive>
                 <CardBody className="flex items-start justify-between gap-3">
                   <div className="space-y-1.5">
                     <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">{item.label}</p>
                     <p className="font-mono text-3xl font-semibold tracking-tight text-ink tabular-nums">
-                      {item.value}
+                      <AnimatedNumber value={item.value} />
                     </p>
                   </div>
                   <div className="rounded-md bg-surface-subtle p-2 text-ink-muted group-hover:text-accent">
@@ -176,31 +179,32 @@ export function AdminDashboardPage() {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={participation} margin={{ top: 8, right: 12, left: -12, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E4E4E7" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} vertical={false} />
                     <XAxis
                       dataKey="title"
-                      tick={{ fontSize: 12, fill: '#52525B' }}
+                      tick={{ fontSize: 12, fill: chartTheme.axis }}
                       tickLine={false}
-                      axisLine={{ stroke: '#E4E4E7' }}
+                      axisLine={{ stroke: chartTheme.grid }}
                       interval={0}
                       tickFormatter={(val: string) => (val.length > 14 ? `${val.slice(0, 14)}…` : val)}
                     />
                     <YAxis
                       allowDecimals={false}
-                      tick={{ fontSize: 12, fill: '#52525B' }}
+                      tick={{ fontSize: 12, fill: chartTheme.axis }}
                       tickLine={false}
                       axisLine={false}
                     />
                     <RechartsTooltip
-                      cursor={{ fill: '#F4F4F5' }}
+                      cursor={{ fill: chartTheme.cursor }}
                       contentStyle={{
-                        backgroundColor: '#FFFFFF',
-                        borderColor: '#E4E4E7',
+                        backgroundColor: chartTheme.tooltipBg,
+                        borderColor: chartTheme.tooltipBorder,
+                        color: chartTheme.tooltipInk,
                         borderRadius: '8px',
                         fontSize: '12px',
                       }}
                     />
-                    <Bar dataKey="attempts_count" name="Attempts" fill="#1E3A8A" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="attempts_count" name="Attempts" fill={chartTheme.primary} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -227,29 +231,30 @@ export function AdminDashboardPage() {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={score_distribution} margin={{ top: 8, right: 12, left: -12, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E4E4E7" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} vertical={false} />
                     <XAxis
                       dataKey="band"
-                      tick={{ fontSize: 12, fill: '#52525B' }}
+                      tick={{ fontSize: 12, fill: chartTheme.axis }}
                       tickLine={false}
-                      axisLine={{ stroke: '#E4E4E7' }}
+                      axisLine={{ stroke: chartTheme.grid }}
                     />
                     <YAxis
                       allowDecimals={false}
-                      tick={{ fontSize: 12, fill: '#52525B' }}
+                      tick={{ fontSize: 12, fill: chartTheme.axis }}
                       tickLine={false}
                       axisLine={false}
                     />
                     <RechartsTooltip
-                      cursor={{ fill: '#F4F4F5' }}
+                      cursor={{ fill: chartTheme.cursor }}
                       contentStyle={{
-                        backgroundColor: '#FFFFFF',
-                        borderColor: '#E4E4E7',
+                        backgroundColor: chartTheme.tooltipBg,
+                        borderColor: chartTheme.tooltipBorder,
+                        color: chartTheme.tooltipInk,
                         borderRadius: '8px',
                         fontSize: '12px',
                       }}
                     />
-                    <Bar dataKey="count" name="Results" fill="#15803D" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="count" name="Results" fill={chartTheme.secondary} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

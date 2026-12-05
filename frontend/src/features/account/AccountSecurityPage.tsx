@@ -16,6 +16,7 @@ import {
   FormField,
   Input,
   PageHeader,
+  PasswordInput,
   Skeleton,
   Table,
   TableBody,
@@ -35,6 +36,7 @@ import { SudoModal } from '@/features/auth/SudoModal'
 import { useCurrentUser } from '@/features/auth/useAuth'
 import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
+import { ThemePreferenceSelector } from '@/lib/theme/theme'
 import { formatDateTime } from '@/lib/time/format'
 
 type ProfileValues = z.infer<typeof updateProfileSchema>
@@ -183,6 +185,21 @@ export function AccountSecurityPage() {
         <TabsContent value="profile" className="space-y-6">
           <Card>
             <CardHeader>
+              <h2 className="text-base font-semibold text-ink">Appearance &amp; theme</h2>
+            </CardHeader>
+            <CardBody className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-ink">Interface theme preference</p>
+                <p className="text-xs text-ink-muted">
+                  Choose Light, Dark, or follow your operating system preference automatically.
+                </p>
+              </div>
+              <ThemePreferenceSelector />
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <h2 className="text-base font-semibold text-ink">Profile information</h2>
             </CardHeader>
             <CardBody>
@@ -220,7 +237,7 @@ export function AccountSecurityPage() {
                   required
                   error={passwordForm.formState.errors.current_password?.message}
                 >
-                  <Input id="pwd-current" type="password" {...passwordForm.register('current_password')} />
+                  <PasswordInput id="pwd-current" {...passwordForm.register('current_password')} />
                 </FormField>
                 <FormField
                   id="pwd-new"
@@ -229,7 +246,7 @@ export function AccountSecurityPage() {
                   hint="Minimum 10 characters with uppercase, lowercase, and a number."
                   error={passwordForm.formState.errors.password?.message}
                 >
-                  <Input id="pwd-new" type="password" {...passwordForm.register('password')} />
+                  <PasswordInput id="pwd-new" {...passwordForm.register('password')} />
                 </FormField>
                 <FormField
                   id="pwd-confirm"
@@ -237,7 +254,7 @@ export function AccountSecurityPage() {
                   required
                   error={passwordForm.formState.errors.password_confirmation?.message}
                 >
-                  <Input id="pwd-confirm" type="password" {...passwordForm.register('password_confirmation')} />
+                  <PasswordInput id="pwd-confirm" {...passwordForm.register('password_confirmation')} />
                 </FormField>
                 <Button type="submit" loading={passwordMutation.isPending}>
                   Update password

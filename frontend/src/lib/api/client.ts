@@ -42,6 +42,18 @@ apiClient.interceptors.response.use(
     if (normalized.kind === 'csrf_mismatch') {
       csrfBootstrapped = false
     }
+    const reqUrl =
+      typeof error === 'object' && error !== null && 'config' in error
+        ? String((error as { config?: { url?: string } }).config?.url ?? '')
+        : ''
+    if (
+      normalized.kind === 'unauthenticated' &&
+      typeof window !== 'undefined' &&
+      !reqUrl.includes('/me') &&
+      !reqUrl.includes('/auth/')
+    ) {
+      window.dispatchEvent(new CustomEvent('oes:session-expired'))
+    }
     return Promise.reject(normalized)
   },
 )

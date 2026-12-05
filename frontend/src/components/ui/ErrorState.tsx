@@ -13,6 +13,7 @@ import { ApiError } from '@/lib/api/error'
 import type { ErrorKind } from '@/lib/api/error'
 import { cn } from '@/lib/cn'
 import { Button } from './Button'
+import { CopyButton } from './CopyButton'
 
 export interface ErrorStateProps {
   error?: unknown
@@ -72,7 +73,10 @@ export function ErrorState({
       <h2 className="text-base font-semibold text-ink">{title ?? meta.title}</h2>
       <p className="mt-1.5 max-w-md text-sm text-ink-muted">{resolvedMessage}</p>
       {resolvedRequestId && (
-        <p className="mt-2 font-mono text-xs text-ink-subtle">Ref: {resolvedRequestId}</p>
+        <div className="mt-2.5 inline-flex items-center gap-2 rounded-md border border-border bg-surface-subtle/60 px-2.5 py-1">
+          <span className="font-mono text-xs text-ink-subtle">Ref: {resolvedRequestId}</span>
+          <CopyButton value={resolvedRequestId} label="Copy ref" />
+        </div>
       )}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         {onRetry && (

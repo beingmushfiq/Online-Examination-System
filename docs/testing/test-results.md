@@ -84,3 +84,13 @@
 | **Concurrency & Idempotency Probe** | `bench-concurrency.mjs` (mirrors `load/exam-load-test.js`) | `php artisan serve --env=e2e` + MySQL 8.0 + Redis | **PASS** | 8 concurrent candidate flows (`88+` requests, `48` answer saves, `8` parallel double-submit race pairs) in `7401.4ms` with `0` errors and `0` duplicate results (`k6` suite authored for staging multi-worker run) |
 | **MySQL Backup & Restore Drill** | `deploy/scripts/backup-mysql.ps1 -Database oes_dev -VerifyRestore` | MySQL 8.0.40 | **PASS** | `42.74 KB` dump (`SHA-256: cbf223...09b48c`) restored to temporary `oes_dev_restore_verify`, table counts verified (`users=3, exams=1, questions=6, exam_attempts=0, results=0`), temp DB dropped |
 | **Dependency & Spec Audits** | `composer validate --strict`, `composer audit`, `npm audit --audit-level=high` (`frontend`, `e2e`), `@redocly/cli lint docs/api/openapi.yaml` | Local | **PASS** | `0` security advisories, `0` high/critical npm vulns, OpenAPI validated in `63ms` (`0` errors) |
+
+## UI Polish & Interaction Pass (2026-12-05)
+
+| Layer | Command | Environment | Result | Details |
+|---|---|---|---|---|
+| **Backend Regression & Static Checks** | `pint --test`, `phpstan`, `php artisan test` | PHP 8.5.5 / MySQL `oes_test` + Redis | **PASS** | `0` Pint issues, `133/133` Larastan L6 clean, **64 passed (448 assertions)** |
+| **Frontend Lint & Typecheck** | `npm run lint` & `npm run typecheck` | ESLint flat + `jsx-a11y` + TS 5.9.3 | **PASS** | `0` errors, `0` warnings |
+| **Frontend Vitest Suite** | `npm test -- --run` | jsdom | **PASS** | **10 files, 35 tests passed, 0 failed** (including `System` theme resolution, `PasswordInput`, `CopyButton`, `Tabs` switching, `AnimatedNumber`, `Sonner`) |
+| **Frontend Production Build** | `npm run build` | Vite 8.4.1 / Rolldown | **PASS** | Built in `1.17s` with clean `manualChunks` (`index` `202.45 kB`, all chunks `< 500 kB`) |
+| **Playwright E2E, Responsive & WCAG 2.2 AA** | `npx playwright test --reporter=list` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **11 passed, 0 failed** (`1.9m`) verifying Light/Dark/System themes, `<meta name="theme-color">`, `390px` mobile zero-overflow, mobile Radix drawer Escape close, `prefers-reduced-motion: reduce`, zero console/page errors, and zero critical/serious `axe-core` violations |

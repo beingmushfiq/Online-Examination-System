@@ -5,6 +5,7 @@ test.describe('Phase 4 Student Portal & Examination Workflows', () => {
   test('E2E-006, E2E-007, E2E-008, E2E-010, E2E-012, E2E-013: Catalogue, Exam Runner, Reload Recovery, Submit, Result & Max Attempts', async ({
     page,
   }) => {
+    test.setTimeout(60_000)
     const email = `candidate-${Date.now()}@oes.local`
     const examTitle = 'CSE-301 Software Engineering & Systems Midterm'
 
@@ -88,8 +89,8 @@ test.describe('Phase 4 Student Portal & Examination Workflows', () => {
     await page.locator('.rounded-lg', { hasText: examTitle }).first().getByRole('link', { name: /Instructions & Start/i }).click()
     await expect(page.getByText('You have used all permitted attempts for this examination.')).toBeVisible()
 
-    // axe-core WCAG 2.2 AA scans on Student Portal screens (Light & Dark)
-    for (const route of ['/student', '/student/exams', '/student/results', '/student/notifications']) {
+    // axe-core WCAG 2.2 AA scans on Student Portal & Account Security screens (Light & Dark)
+    for (const route of ['/student', '/student/exams', '/student/results', '/student/notifications', '/account/security']) {
       await page.goto(route)
       await page.waitForLoadState('networkidle')
       const a11y = await new AxeBuilder({ page })
@@ -99,10 +100,13 @@ test.describe('Phase 4 Student Portal & Examination Workflows', () => {
       expect(blocking, `A11y violations on ${route}: ${JSON.stringify(blocking)}`).toEqual([])
     }
 
+    // Verify Account & Security keeps Student Portal navigation and 3-way theme selector works
+    await expect(page.getByRole('link', { name: 'Overview' })).toBeVisible()
+
     // Switch Student Portal to Dark Theme and verify WCAG 2.2 AA contrast on core views
     await page.getByRole('button', { name: /switch to dark theme/i }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-    for (const route of ['/student', '/student/exams', '/student/results']) {
+    for (const route of ['/student', '/student/exams', '/student/results', '/account/security']) {
       await page.goto(route)
       await page.waitForLoadState('networkidle')
       const darkA11y = await new AxeBuilder({ page })
@@ -111,5 +115,12 @@ test.describe('Phase 4 Student Portal & Examination Workflows', () => {
       const darkBlocking = darkA11y.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
       expect(darkBlocking, `Dark A11y violations on ${route}: ${JSON.stringify(darkBlocking)}`).toEqual([])
     }
+
+    // Verify mobile Radix navigation drawer opens & closes via Escape at 390px viewport
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: 'Open navigation menu' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).not.toBeVisible()
   })
 })

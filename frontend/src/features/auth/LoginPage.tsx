@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Button, Checkbox, FormField, Input } from '@/components/ui'
+import { Button, Checkbox, FormField, Input, PasswordInput } from '@/components/ui'
 import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
 import { authApi } from './api'
@@ -105,9 +105,8 @@ export function LoginPage() {
         </FormField>
 
         <FormField id="login-password" label="Password" required error={errors.password?.message}>
-          <Input
+          <PasswordInput
             id="login-password"
-            type="password"
             autoComplete="current-password"
             hasError={Boolean(errors.password)}
             {...register('password')}

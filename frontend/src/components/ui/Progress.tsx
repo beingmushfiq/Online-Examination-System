@@ -20,7 +20,7 @@ export function Progress({ value, max = 100, label, className }: ProgressProps) 
       className={cn('w-full h-2 rounded-full bg-surface-subtle overflow-hidden', className)}
     >
       <div
-        className="h-full bg-accent transition-[width] duration-200 rounded-full"
+        className="h-full bg-accent transition-[width] duration-300 ease-out rounded-full"
         style={{ width: `${pct}%` }}
       />
     </div>
