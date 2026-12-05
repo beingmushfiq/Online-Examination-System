@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Domain\Questions\QuestionCsvService;
 use App\Domain\Questions\QuestionService;
 use App\Http\ApiResponse;
 use App\Http\Requests\Admin\StoreQuestionRequest;
@@ -9,45 +10,23 @@ use App\Http\Requests\Admin\UpdateQuestionRequest;
 use App\Http\Resources\Admin\AdminQuestionResource;
 use App\Models\Question;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 
 final class AdminQuestionController
 {
     public function __construct(
         private readonly QuestionService $questionService,
+        private readonly QuestionCsvService $csvService,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
-        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
-        $categoryPublicId = is_string($request->query('category_id')) ? trim($request->query('category_id')) : '';
-        $difficulty = is_string($request->query('difficulty')) ? trim($request->query('difficulty')) : '';
-        $status = is_string($request->query('status')) ? trim($request->query('status')) : '';
         $perPage = min(50, max(1, (int) $request->query('per_page', 15)));
-
-        $query = Question::query()->with('category');
-
-        if ($search !== '') {
-            $query->where(function ($q) use ($search): void {
-                $q->where('question_text', 'like', "%{$search}%")
-                    ->orWhere('option_a', 'like', "%{$search}%")
-                    ->orWhere('option_b', 'like', "%{$search}%")
-                    ->orWhere('option_c', 'like', "%{$search}%")
-                    ->orWhere('option_d', 'like', "%{$search}%");
-            });
-        }
-        if ($categoryPublicId !== '') {
-            $query->whereHas('category', fn ($q) => $q->where('public_id', $categoryPublicId));
-        }
-        if ($difficulty !== '') {
-            $query->where('difficulty', $difficulty);
-        }
-        if ($status !== '') {
-            $query->where('status', $status);
-        }
-
-        $paginator = $query->orderByDesc('created_at')->paginate($perPage);
+        $paginator = $this->filteredQuery($request)->orderByDesc('created_at')->paginate($perPage);
 
         return ApiResponse::success(
             ['questions' => AdminQuestionResource::collection($paginator->items())->resolve($request)],
@@ -146,5 +125,81 @@ final class AdminQuestionController
             'Question restored.',
             request: $request,
         );
+    }
+
+    public function importCsv(Request $request): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $dryRun = filter_var($request->input('dry_run', true), FILTER_VALIDATE_BOOLEAN);
+
+        $csvContent = '';
+        $uploaded = $request->file('file');
+        if ($uploaded instanceof UploadedFile) {
+            $csvContent = (string) $uploaded->getContent();
+        } elseif (is_string($request->input('csv'))) {
+            $csvContent = (string) $request->input('csv');
+        }
+
+        $report = $this->csvService->import($csvContent, $actor, $dryRun);
+
+        return ApiResponse::success(
+            $report,
+            $dryRun ? 'CSV dry-run validation complete.' : 'Questions imported successfully.',
+            $dryRun ? 200 : 201,
+            request: $request,
+        );
+    }
+
+    public function exportCsv(Request $request): Response
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $questions = $this->filteredQuery($request)
+            ->orderByDesc('created_at')
+            ->limit(2000)
+            ->get();
+
+        $csv = $this->csvService->encodeQuestionsCsv($questions, $actor);
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="question-bank.csv"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * @return Builder<Question>
+     */
+    private function filteredQuery(Request $request): Builder
+    {
+        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
+        $categoryPublicId = is_string($request->query('category_id')) ? trim($request->query('category_id')) : '';
+        $difficulty = is_string($request->query('difficulty')) ? trim($request->query('difficulty')) : '';
+        $status = is_string($request->query('status')) ? trim($request->query('status')) : '';
+
+        $query = Question::query()->with('category');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('question_text', 'like', "%{$search}%")
+                    ->orWhere('option_a', 'like', "%{$search}%")
+                    ->orWhere('option_b', 'like', "%{$search}%")
+                    ->orWhere('option_c', 'like', "%{$search}%")
+                    ->orWhere('option_d', 'like', "%{$search}%");
+            });
+        }
+        if ($categoryPublicId !== '') {
+            $query->whereHas('category', fn ($q) => $q->where('public_id', $categoryPublicId));
+        }
+        if ($difficulty !== '') {
+            $query->where('difficulty', $difficulty);
+        }
+        if ($status !== '') {
+            $query->where('status', $status);
+        }
+
+        return $query;
     }
 }

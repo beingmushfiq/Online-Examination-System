@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\Admin\AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\AdminExamController;
+use App\Http\Controllers\Api\V1\Admin\AdminOperationsController;
 use App\Http\Controllers\Api\V1\Admin\AdminQuestionController;
 use App\Http\Controllers\Api\V1\Admin\AdminResultController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
@@ -86,6 +87,8 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/questions', [AdminQuestionController::class, 'index']);
             Route::post('/questions', [AdminQuestionController::class, 'store']);
+            Route::get('/questions/export', [AdminQuestionController::class, 'exportCsv']);
+            Route::post('/questions/import', [AdminQuestionController::class, 'importCsv']);
             Route::get('/questions/{question}', [AdminQuestionController::class, 'show']);
             Route::put('/questions/{question}', [AdminQuestionController::class, 'update']);
             Route::delete('/questions/{question}', [AdminQuestionController::class, 'destroy']);
@@ -105,6 +108,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/exams/{exam}/versions', [AdminExamController::class, 'versions']);
 
             Route::get('/results', [AdminResultController::class, 'index']);
+            Route::get('/results/export', [AdminResultController::class, 'exportCsv']);
             Route::get('/results/{result}', [AdminResultController::class, 'show']);
             Route::post('/results/{result}/release', [AdminResultController::class, 'release'])->middleware('sudo');
             Route::post('/results/{result}/withhold', [AdminResultController::class, 'withhold'])->middleware('sudo');
@@ -119,6 +123,10 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/admins', [AdminUserController::class, 'admins']);
             Route::post('/admins', [AdminUserController::class, 'createAdmin'])->middleware('sudo');
+
+            Route::get('/ops', [AdminOperationsController::class, 'index']);
+            Route::post('/ops/reconcile-overdue', [AdminOperationsController::class, 'reconcileOverdue'])->middleware('sudo');
+            Route::post('/ops/release-due-results', [AdminOperationsController::class, 'releaseDueResults'])->middleware('sudo');
         });
     });
 });

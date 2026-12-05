@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Award, CheckCircle2, Eye, Search, ShieldAlert } from 'lucide-react'
+import { Award, CheckCircle2, Download, Eye, Search, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
 import {
   Badge,
@@ -59,6 +59,7 @@ export function ResultsPage() {
   } | null>(null)
   const [reason, setReason] = useState('')
   const [submittingVisibility, setSubmittingVisibility] = useState(false)
+  const [exportingCsv, setExportingCsv] = useState(false)
 
   const filters = {
     page,
@@ -123,11 +124,34 @@ export function ResultsPage() {
     }
   }
 
+  const handleExportResults = async () => {
+    setExportingCsv(true)
+    try {
+      await adminApi.exportResultsCsv({
+        ...(search.trim() ? { search: search.trim() } : {}),
+        ...(examFilter !== 'all' ? { exam_id: examFilter } : {}),
+        ...(visibilityFilter !== 'all' ? { visibility: visibilityFilter } : {}),
+      })
+      notify({ title: 'Student results CSV downloaded', tone: 'success' })
+    } catch (err: unknown) {
+      const apiErr = err instanceof ApiError ? err : null
+      notify({ title: 'Export failed', description: apiErr?.message ?? 'Unable to export CSV.', tone: 'danger' })
+    } finally {
+      setExportingCsv(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Student Results"
         description="Inspect submitted attempt evaluations, per-question breakdowns, and manage result visibility with sudo protection."
+        actions={
+          <Button variant="secondary" size="sm" loading={exportingCsv} onClick={() => void handleExportResults()}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export CSV
+          </Button>
+        }
       />
 
       <Card>

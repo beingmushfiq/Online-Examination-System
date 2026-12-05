@@ -3,14 +3,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Archive,
   BookMarked,
+  Download,
   FolderCog,
   Pencil,
   Plus,
   RotateCcw,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import { useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
@@ -40,7 +43,7 @@ import {
 import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
 import { adminApi } from './api'
-import type { AdminCategory, AdminQuestion, Difficulty } from './api'
+import type { AdminCategory, AdminQuestion, CsvImportReport, Difficulty } from './api'
 
 const questionSchema = z.object({
   category_id: z.string().min(1, 'Select a category'),
@@ -92,6 +95,11 @@ export function QuestionBankPage() {
   const [questionModalOpen, setQuestionModalOpen] = useState(false)
   const [editingQuestion, setEditingQuestion] = useState<AdminQuestion | null>(null)
   const [deletingQuestion, setDeletingQuestion] = useState<AdminQuestion | null>(null)
+
+  const [importModalOpen, setImportModalOpen] = useState(false)
+  const [csvText, setCsvText] = useState('')
+  const [importReport, setImportReport] = useState<CsvImportReport | null>(null)
+  const [exportingCsv, setExportingCsv] = useState(false)
 
   const filters = {
     page,
@@ -253,6 +261,57 @@ export function QuestionBankPage() {
     },
   })
 
+  const importCsvMutation = useMutation({
+    mutationFn: ({ csv, dryRun }: { csv: string; dryRun: boolean }) => adminApi.importQuestionsCsv(csv, dryRun),
+    onSuccess: async (report) => {
+      setImportReport(report)
+      if (!report.dry_run) {
+        await invalidateBank()
+        notify({
+          title: `Imported ${report.imported_count} question(s)`,
+          tone: 'success',
+        })
+        setImportModalOpen(false)
+        setCsvText('')
+        setImportReport(null)
+      }
+    },
+    onError: (err: unknown) => {
+      const apiErr = err instanceof ApiError ? err : null
+      notify({
+        title: 'CSV import failed',
+        description: apiErr?.message ?? 'Check CSV formatting and try Dry Run validation.',
+        tone: 'danger',
+      })
+    },
+  })
+
+  const handleCsvFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const text = await file.text()
+    setCsvText(text)
+    setImportReport(null)
+  }
+
+  const handleExportCsv = async () => {
+    setExportingCsv(true)
+    try {
+      await adminApi.exportQuestionsCsv({
+        ...(search.trim() ? { search: search.trim() } : {}),
+        ...(categoryFilter !== 'all' ? { category_id: categoryFilter } : {}),
+        ...(difficultyFilter !== 'all' ? { difficulty: difficultyFilter } : {}),
+        ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
+      })
+      notify({ title: 'Question bank CSV downloaded', tone: 'success' })
+    } catch (err: unknown) {
+      const apiErr = err instanceof ApiError ? err : null
+      notify({ title: 'Export failed', description: apiErr?.message ?? 'Unable to export CSV.', tone: 'danger' })
+    } finally {
+      setExportingCsv(false)
+    }
+  }
+
   const openCreateQuestion = () => {
     const firstCategoryId = categoriesQuery.data?.[0]?.id ?? ''
     setEditingQuestion(null)
@@ -297,6 +356,26 @@ export function QuestionBankPage() {
         description="Author, categorize, and curate multiple-choice questions for versioned examinations."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={exportingCsv}
+              onClick={() => void handleExportCsv()}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Export CSV
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setImportReport(null)
+                setImportModalOpen(true)
+              }}
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Import CSV
+            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -795,6 +874,117 @@ export function QuestionBankPage() {
                 onClick={() => deletingQuestion && deleteQuestionMutation.mutate(deletingQuestion.id)}
               >
                 Delete Question
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={importModalOpen} onOpenChange={setImportModalOpen}>
+        <DialogContent
+          title="Import Questions from CSV"
+          description="Required columns: category, question_text, option_a, option_b, option_c, option_d, correct_answer. Always validate with Dry Run before committing."
+          className="max-w-2xl"
+        >
+          <div className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-medium text-ink">
+                Upload .csv file
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={(e) => void handleCsvFileChange(e)}
+                  className="mt-1 block text-xs text-ink-muted file:mr-3 file:rounded-md file:border file:border-border-strong file:bg-surface-subtle file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink"
+                />
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setCsvText(
+                    'category,question_text,option_a,option_b,option_c,option_d,correct_answer,difficulty,status,explanation\n' +
+                      'Software Engineering,"Which HTTP method is idempotent for full resource updates?",POST,PUT,PATCH,CONNECT,B,medium,active,"PUT replaces the target resource idempotently."',
+                  )
+                  setImportReport(null)
+                }}
+              >
+                Load Sample CSV
+              </Button>
+            </div>
+
+            <FormField id="csv-raw" label="CSV Content" required>
+              <Textarea
+                id="csv-raw"
+                rows={6}
+                className="font-mono text-xs"
+                value={csvText}
+                onChange={(e) => {
+                  setCsvText(e.target.value)
+                  setImportReport(null)
+                }}
+                placeholder="Paste RFC 4180 CSV content or upload a file above…"
+              />
+            </FormField>
+
+            {importReport && (
+              <div className="rounded-md border border-border bg-surface-subtle p-4 space-y-3">
+                <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
+                  <Badge tone="neutral">Total: {importReport.total_rows}</Badge>
+                  <Badge tone="success">Valid: {importReport.valid_count}</Badge>
+                  <Badge tone={importReport.error_count > 0 ? 'danger' : 'neutral'}>
+                    Errors: {importReport.error_count}
+                  </Badge>
+                  <Badge tone={importReport.duplicate_count > 0 ? 'warning' : 'neutral'}>
+                    Duplicates: {importReport.duplicate_count}
+                  </Badge>
+                </div>
+
+                {importReport.errors.length > 0 && (
+                  <ul className="space-y-1 text-xs text-danger">
+                    {importReport.errors.map((errItem) => (
+                      <li key={errItem.row}>
+                        Row {errItem.row}: {errItem.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {importReport.preview.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-ink">Valid Row Preview</p>
+                    <ul className="divide-y divide-border text-xs text-ink-muted max-h-32 overflow-y-auto">
+                      {importReport.preview.map((item) => (
+                        <li key={item.row} className="py-1">
+                          <span className="font-mono text-ink">#{item.row} [{item.category}]</span> {item.question_text}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border">
+              <Button type="button" variant="secondary" onClick={() => setImportModalOpen(false)}>
+                Close
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={csvText.trim().length === 0}
+                loading={importCsvMutation.isPending}
+                onClick={() => importCsvMutation.mutate({ csv: csvText, dryRun: true })}
+              >
+                Validate (Dry Run)
+              </Button>
+              <Button
+                type="button"
+                disabled={!importReport || importReport.valid_count === 0 || importReport.error_count > 0}
+                loading={importCsvMutation.isPending}
+                onClick={() => importCsvMutation.mutate({ csv: csvText, dryRun: false })}
+              >
+                Commit Import
               </Button>
             </div>
           </div>

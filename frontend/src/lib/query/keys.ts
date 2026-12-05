@@ -27,5 +27,6 @@ export const queryKeys = {
     student: (id: string) => ['admin', 'student', id] as const,
     admins: ['admin', 'admins'] as const,
     auditLogs: (filters?: Record<string, unknown>) => ['admin', 'audit-logs', filters ?? {}] as const,
+    operations: ['admin', 'operations'] as const,
   },
 } as const

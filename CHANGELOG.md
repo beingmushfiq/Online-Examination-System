@@ -5,6 +5,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Phase 6 — Advanced Features
+- Added `CsvSanitizer` (OWASP CSV formula injection neutralization across `=`, `+`, `-`, `@`, `\t`, `\r` prefixes) and `QuestionCsvService` supporting 500-row dry-run validation, duplicate detection, atomic imports, and formula-safe exports.
+- Added `/api/v1/admin/questions/import`, `/api/v1/admin/questions/export`, `/api/v1/admin/results/export`, enriched `GET /api/v1/admin/reports/exams/{exam}` with per-question facility rates, distractor distributions, and top/bottom cohort discrimination indices, plus `AdminOperationsController` (`/api/v1/admin/ops`, sudo-gated `reconcile-overdue` and `release-due-results`).
+- Built `ExamAnalyticsPage`, `OperationsPage`, CSV Import/Export UI in `QuestionBankPage`, and Results CSV Export in `ResultsPage`, route-split via `React.lazy()`.
+- Added `CsvAndAnalyticsTest` (Pest), `AdminAdvanced.test.tsx` (Vitest), and Phase 6 E2E + `axe-core` verification.
+
 ### Phase 5 — Exam Engine Hardening
 - Added `attemptQueue.ts` with tab-scoped `sessionStorage` offline pending-answer queueing (preserving earliest unsynced `baseRevision`) and `BroadcastChannel` multi-tab coordination.
 - Hardened `StudentAttemptRunnerPage` with `online`/`offline` listeners, automatic sequential queue flush on reconnect, manual `Sync now` trigger, instant peer-tab takeover locking via `BroadcastChannel`, and `submitInFlightRef` double-click/duplicate-submit guard.

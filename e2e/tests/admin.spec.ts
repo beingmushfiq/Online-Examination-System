@@ -220,8 +220,32 @@ test.describe('Phase 3 Admin Studio & Historical Consistency Workflows', () => {
     await expect(page.getByText(originalPrompt)).toBeVisible()
     await page.getByRole('button', { name: 'Close dialog' }).click()
 
-    // Check Students & Admins + Audit Logs render cleanly with zero critical a11y issues
-    for (const route of ['/admin', '/admin/questions', '/admin/exams', '/admin/results', '/admin/users', '/admin/audit-logs']) {
+    // Phase 6: Question Bank CSV Dry-Run + Commit Import, Exam Item Analytics & Operations Console
+    await page.getByRole('link', { name: 'Question Bank' }).click()
+    await page.getByRole('button', { name: 'Import CSV' }).click()
+    await page.getByRole('button', { name: 'Load Sample CSV' }).click()
+    await page.getByRole('button', { name: 'Validate (Dry Run)' }).click()
+    await expect(page.getByText('Valid: 1')).toBeVisible()
+    await page.getByRole('button', { name: 'Commit Import' }).click()
+    await expect(
+      page.getByRole('cell', { name: /Which HTTP method is idempotent for full resource updates/i }),
+    ).toBeVisible()
+
+    // Exam Analytics for our newly submitted exam
+    await page.getByRole('link', { name: 'Examinations' }).click()
+    const analyticsRow = page.locator('tr', { hasText: examTitle }).first()
+    await analyticsRow.getByRole('button', { name: 'Analytics' }).click()
+    await expect(page.getByRole('heading', { name: new RegExp(`${examTitle} — Analytics`) })).toBeVisible()
+    await expect(page.getByText('Item-Level Psychometric Breakdown')).toBeVisible()
+
+    // Operations Monitor & Sweep (sudo already active from step above)
+    await page.getByRole('link', { name: 'Operations' }).click()
+    await expect(page.getByText('MySQL Healthy')).toBeVisible()
+    await page.getByRole('button', { name: 'Run Sweep' }).click()
+    await expect(page.getByText(/Reconciled \d+ overdue attempt/i).first()).toBeVisible()
+
+    // Check Students & Admins + Audit Logs + Operations render cleanly with zero critical a11y issues
+    for (const route of ['/admin', '/admin/questions', '/admin/exams', '/admin/results', '/admin/users', '/admin/audit-logs', '/admin/ops']) {
       await page.goto(route)
       await page.waitForLoadState('networkidle')
       const a11y = await new AxeBuilder({ page })

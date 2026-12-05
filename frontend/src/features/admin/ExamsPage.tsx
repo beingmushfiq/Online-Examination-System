@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Archive,
+  BarChart3,
   CheckCircle2,
   Clock,
   FileSpreadsheet,
@@ -318,6 +319,14 @@ export function ExamsPage() {
                           <Button variant="ghost" size="sm" onClick={() => setHistoryExamId(exam.id)}>
                             <History className="h-3.5 w-3.5" aria-hidden="true" />
                             Versions
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => navigate(`/admin/exams/${exam.id}/analytics`)}
+                          >
+                            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Analytics
                           </Button>
                           {exam.status === 'draft' && (
                             <Button

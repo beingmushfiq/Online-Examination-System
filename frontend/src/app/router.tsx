@@ -58,6 +58,12 @@ const UsersGovernancePage = lazy(() =>
 const AuditLogsPage = lazy(() =>
   import('@/features/admin/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })),
 )
+const ExamAnalyticsPage = lazy(() =>
+  import('@/features/admin/ExamAnalyticsPage').then((m) => ({ default: m.ExamAnalyticsPage })),
+)
+const OperationsPage = lazy(() =>
+  import('@/features/admin/OperationsPage').then((m) => ({ default: m.OperationsPage })),
+)
 
 function LazyRoute({ children }: { children: ReactNode }) {
   return (
@@ -265,6 +271,22 @@ export const router = createBrowserRouter([
         element: (
           <LazyRoute>
             <ExamBuilderPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'exams/:examId/analytics',
+        element: (
+          <LazyRoute>
+            <ExamAnalyticsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'ops',
+        element: (
+          <LazyRoute>
+            <OperationsPage />
           </LazyRoute>
         ),
       },

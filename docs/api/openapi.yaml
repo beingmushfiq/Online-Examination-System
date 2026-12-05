@@ -529,6 +529,25 @@ paths:
       responses:
         '201': { description: Created }
         '422': { description: Validation error }
+  /admin/questions/export:
+    get:
+      tags: [Admin]
+      summary: Export filtered question bank as formula-safe CSV
+      operationId: adminQuestionsExport
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: CSV attachment stream }
+        '403': { description: Forbidden }
+  /admin/questions/import:
+    post:
+      tags: [Admin]
+      summary: Validate (dry run) or atomically commit MCQ CSV import
+      operationId: adminQuestionsImport
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Dry-run report }
+        '201': { description: Imported }
+        '422': { description: Invalid or duplicate CSV rows }
   /admin/questions/{question}:
     get:
       tags: [Admin]
@@ -705,6 +724,15 @@ paths:
       responses:
         '200': { description: Results retrieved }
         '403': { description: Forbidden }
+  /admin/results/export:
+    get:
+      tags: [Admin]
+      summary: Export filtered student results as formula-safe CSV
+      operationId: adminResultsExport
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: CSV attachment stream }
+        '403': { description: Forbidden }
   /admin/results/{result}:
     get:
       tags: [Admin]
@@ -829,4 +857,31 @@ paths:
       security: [{ sanctumSession: [] }]
       responses:
         '201': { description: Provisioned }
+        '403': { description: Sudo required }
+  /admin/ops:
+    get:
+      tags: [Admin]
+      summary: Operations health, worker queue counts, and runtime security configuration
+      operationId: adminOperationsIndex
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Operations diagnostics loaded }
+        '403': { description: Forbidden }
+  /admin/ops/reconcile-overdue:
+    post:
+      tags: [Admin]
+      summary: Manually reconcile overdue in-progress attempts (requires sudo)
+      operationId: adminOperationsReconcileOverdue
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Overdue attempts finalized }
+        '403': { description: Sudo required }
+  /admin/ops/release-due-results:
+    post:
+      tags: [Admin]
+      summary: Manually release due results for closed exams (requires sudo)
+      operationId: adminOperationsReleaseDueResults
+      security: [{ sanctumSession: [] }]
+      responses:
+        '200': { description: Due results released }
         '403': { description: Sudo required }

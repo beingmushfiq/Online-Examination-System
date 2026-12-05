@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
             $user = $request->user();
             $key = $user !== null ? $user->public_id : (string) $request->ip();
 
-            return Limit::perMinute(60)->by($key);
+            return Limit::perMinute(180)->by($key);
         });
 
         RateLimiter::for('login', function (Request $request): Limit {

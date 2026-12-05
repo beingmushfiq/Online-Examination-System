@@ -90,6 +90,7 @@ test.describe('Phase 5 Exam Engine Hardening & Resilience Workflows', () => {
     const qRes = await adminCtx.request.get(`${API_BASE}/api/v1/admin/questions?status=active`, {
       headers: await xsrfHeaders(adminCtx),
     })
+    expect(qRes.ok(), `Expected 200 on /admin/questions, got ${qRes.status()}`).toBeTruthy()
     const qJson = (await qRes.json()) as { data: { questions: Array<{ id: string }> } }
     const questionId = qJson.data.questions[0]!.id
 

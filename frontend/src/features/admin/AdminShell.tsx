@@ -4,6 +4,7 @@ import {
   BookMarked,
   FileSpreadsheet,
   LayoutDashboard,
+  ServerCog,
   Shield,
   Users,
 } from 'lucide-react'
@@ -37,6 +38,11 @@ const adminNav: NavItem[] = [
     label: 'Audit Logs',
     to: '/admin/audit-logs',
     icon: <Activity className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    label: 'Operations',
+    to: '/admin/ops',
+    icon: <ServerCog className="h-4 w-4" aria-hidden="true" />,
   },
   { label: 'Account & Security', to: '/account/security', icon: <Shield className="h-4 w-4" aria-hidden="true" /> },
 ]

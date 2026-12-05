@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api/client'
+import { apiClient, apiDelete, apiGet, apiPost, apiPut } from '@/lib/api/client'
 import type { ApiMeta } from '@/lib/api/types'
 
 export type Difficulty = 'easy' | 'medium' | 'hard'
@@ -162,9 +162,93 @@ export interface AdminDashboardPayload {
   recent_activity: AdminAuditEntry[]
 }
 
+export interface CsvImportReport {
+  dry_run: boolean
+  total_rows: number
+  valid_count: number
+  error_count: number
+  duplicate_count: number
+  imported_count: number
+  errors: Array<{ row: number; message: string }>
+  preview: Array<{ row: number; category: string; question_text: string; difficulty: string; status: string }>
+}
+
+export interface ExamReportItem {
+  position: number
+  question_text: string
+  difficulty: Difficulty
+  marks: string
+  total_responses: number
+  correct_count: number
+  incorrect_count: number
+  unanswered_count: number
+  correct_rate: number | null
+  discrimination_index: number | null
+  option_distribution: Record<'A' | 'B' | 'C' | 'D', number>
+}
+
+export interface ExamAnalyticsReport {
+  exam: {
+    id: string
+    title: string
+    status: ExamStatus
+    version_number: number | null
+    total_marks: string
+    pass_marks: string
+  }
+  summary: {
+    total_results: number
+    passed_count: number
+    pass_rate: number | null
+    avg_score: number | null
+    max_score: number | null
+    min_score: number | null
+    avg_percentage: number | null
+    median_percentage: number | null
+  }
+  items: ExamReportItem[]
+}
+
+export interface AdminOperationsPayload {
+  health: {
+    database_ok: boolean
+    database_latency_ms: number | null
+    redis_ok: boolean
+  }
+  queues: {
+    pending_jobs: number
+    failed_jobs: number
+    active_attempts: number
+    overdue_attempts: number
+    pending_due_results: number
+  }
+  settings: {
+    app_env: string
+    app_timezone: string
+    default_display_timezone: string
+    session_lifetime_minutes: number
+    queue_connection: string
+    cache_store: string
+    admin_mfa_enforced: boolean
+    sudo_ttl_minutes: number
+  }
+}
+
 export interface PaginatedResult<T> {
   items: T[]
   pagination: NonNullable<ApiMeta['pagination']>
+}
+
+async function downloadCsv(url: string, params: Record<string, unknown>, filename: string): Promise<void> {
+  const res = await apiClient.get<Blob>(url, { params, responseType: 'blob' })
+  const blobUrl = window.URL.createObjectURL(res.data)
+  const link = document.createElement('a')
+  link.href = blobUrl
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(blobUrl)
 }
 
 export const adminApi = {
@@ -253,6 +337,20 @@ export const adminApi = {
     await apiDelete(`/admin/questions/${id}`)
   },
 
+  importQuestionsCsv: async (csv: string, dryRun: boolean): Promise<CsvImportReport> => {
+    const res = await apiPost<CsvImportReport>('/admin/questions/import', { csv, dry_run: dryRun })
+    return res.data
+  },
+
+  exportQuestionsCsv: async (params: {
+    search?: string
+    category_id?: string
+    difficulty?: string
+    status?: string
+  }): Promise<void> => {
+    await downloadCsv('/admin/questions/export', params, 'question-bank.csv')
+  },
+
   listExams: async (params: { page?: number; search?: string; status?: string }): Promise<PaginatedResult<AdminExam>> => {
     const res = await apiGet<{ exams: AdminExam[] }>('/admin/exams', params)
     return {
@@ -339,6 +437,30 @@ export const adminApi = {
   withholdResult: async (id: string, reason: string): Promise<AdminResult> => {
     const res = await apiPost<{ result: AdminResult }>(`/admin/results/${id}/withhold`, { reason })
     return res.data.result
+  },
+
+  exportResultsCsv: async (params: { search?: string; exam_id?: string; visibility?: string }): Promise<void> => {
+    await downloadCsv('/admin/results/export', params, 'student-results.csv')
+  },
+
+  getExamReport: async (examId: string): Promise<ExamAnalyticsReport> => {
+    const res = await apiGet<ExamAnalyticsReport>(`/admin/reports/exams/${examId}`)
+    return res.data
+  },
+
+  getOperations: async (): Promise<AdminOperationsPayload> => {
+    const res = await apiGet<AdminOperationsPayload>('/admin/ops')
+    return res.data
+  },
+
+  reconcileOverdue: async (): Promise<{ reconciled_count: number }> => {
+    const res = await apiPost<{ reconciled_count: number }>('/admin/ops/reconcile-overdue')
+    return res.data
+  },
+
+  releaseDueResults: async (): Promise<{ released_count: number }> => {
+    const res = await apiPost<{ released_count: number }>('/admin/ops/release-due-results')
+    return res.data
   },
 
   listStudents: async (params: { page?: number; search?: string; status?: string }): Promise<PaginatedResult<AdminStudentSummary>> => {

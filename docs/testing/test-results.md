@@ -60,3 +60,13 @@
 | **Frontend Lint & Typecheck** | `npm run lint` & `npm run typecheck` | ESLint flat + `jsx-a11y` + TS 5.9.3 | **PASS** | 0 errors, 0 warnings |
 | **Frontend Vitest + RTL + MSW** | `npm run test -- --run` | jsdom | **PASS** | **8 files, 26 tests passed, 0 failed** adding `AttemptResilience.test.tsx` (offline queue + reconnect sync, `BroadcastChannel` takeover lock, double-click submit guard) |
 | **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **10 passed, 0 failed** adding `resilience.spec.ts` (`E2E-009` natural timer expiry auto-submit, offline queue/reconnect persistence, multi-tab takeover) |
+
+## Phase 6 — Advanced Features Verification (2026-12-05)
+
+| Layer | Command | Environment | Result | Details |
+|---|---|---|---|---|
+| **Backend Pest Suite** | `php artisan test` | MySQL 8.0 (`oes_test`) + Redis (Predis) | **PASS** | **64 passed, 0 failed** (448 assertions) adding `CsvAndAnalyticsTest` (OWASP CSV neutralization, dry-run/commit import, item analytics & discrimination index, sudo ops sweeps) |
+| **Backend Formatting & Static Analysis** | `.\vendor\bin\pint --test` & `.\vendor\bin\phpstan analyse --memory-limit=512M` | PHP 8.5.5 / Larastan L6 | **PASS** | 0 formatting issues, 133/133 files clean |
+| **Frontend Lint & Typecheck** | `npm run lint` & `npm run typecheck` | ESLint flat + `jsx-a11y` + TS 5.9.3 | **PASS** | 0 errors, 0 warnings |
+| **Frontend Vitest + RTL + MSW** | `npm run test -- --run` | jsdom | **PASS** | **9 files, 29 tests passed, 0 failed** adding `AdminAdvanced.test.tsx` (CSV Dry Run + Commit, psychometric analytics table, SudoModal ops sweep) |
+| **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **10 passed, 0 failed** covering Phase 6 CSV import/export, Exam Item Analytics, Operations console + `axe-core` scan on `/admin/ops` |

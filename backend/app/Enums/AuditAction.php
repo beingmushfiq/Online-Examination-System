@@ -36,6 +36,8 @@ enum AuditAction: string
     case QuestionArchived = 'question.archived';
     case QuestionRestored = 'question.restored';
     case QuestionDeleted = 'question.deleted';
+    case QuestionCsvImported = 'question.csv_imported';
+    case QuestionCsvExported = 'question.csv_exported';
 
     case ExamCreated = 'exam.created';
     case ExamDraftUpdated = 'exam.draft.updated';
@@ -53,4 +55,8 @@ enum AuditAction: string
     case ResultCreated = 'result.created';
     case ResultReleased = 'result.released';
     case ResultWithheld = 'result.withheld';
+    case ResultsExported = 'result.exported';
+
+    case OpsReconciledOverdue = 'ops.reconcile_overdue';
+    case OpsReleasedDueResults = 'ops.release_due_results';
 }

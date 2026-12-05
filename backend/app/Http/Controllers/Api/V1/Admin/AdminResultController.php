@@ -3,16 +3,23 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Attempts\AttemptLifecycleService;
+use App\Domain\Audit\AuditLogger;
 use App\Domain\Results\ResultReleaseService;
+use App\Domain\Support\CsvSanitizer;
+use App\Enums\AuditAction;
+use App\Enums\AuditOutcome;
 use App\Http\ApiResponse;
 use App\Http\Requests\Admin\ActionReasonRequest;
 use App\Http\Resources\Admin\AdminResultResource;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
+use App\Models\ExamVersionQuestion;
 use App\Models\Result;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 final class AdminResultController
@@ -20,36 +27,13 @@ final class AdminResultController
     public function __construct(
         private readonly ResultReleaseService $releaseService,
         private readonly AttemptLifecycleService $attemptLifecycleService,
+        private readonly AuditLogger $auditLogger,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
-        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
-        $examId = is_string($request->query('exam_id')) ? trim($request->query('exam_id')) : '';
-        $visibility = is_string($request->query('visibility')) ? trim($request->query('visibility')) : '';
-        $dateFrom = is_string($request->query('date_from')) ? trim($request->query('date_from')) : '';
-        $dateTo = is_string($request->query('date_to')) ? trim($request->query('date_to')) : '';
         $perPage = min(50, max(1, (int) $request->query('per_page', 15)));
-
-        $query = Result::query()->with(['attempt', 'user', 'exam', 'version']);
-
-        if ($search !== '') {
-            $query->whereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
-        }
-        if ($examId !== '') {
-            $query->whereHas('exam', fn ($q) => $q->where('public_id', $examId));
-        }
-        if ($visibility !== '') {
-            $query->where('visibility', $visibility);
-        }
-        if ($dateFrom !== '') {
-            $query->where('submitted_at', '>=', $dateFrom.' 00:00:00');
-        }
-        if ($dateTo !== '') {
-            $query->where('submitted_at', '<=', $dateTo.' 23:59:59');
-        }
-
-        $paginator = $query->orderByDesc('submitted_at')->paginate($perPage);
+        $paginator = $this->filteredQuery($request)->orderByDesc('submitted_at')->paginate($perPage);
 
         return ApiResponse::success(
             ['results' => AdminResultResource::collection($paginator->items())->resolve($request)],
@@ -137,10 +121,79 @@ final class AdminResultController
         ], 'Attempt voided.', request: $request);
     }
 
+    public function exportCsv(Request $request): Response
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $rows = $this->filteredQuery($request)
+            ->orderByDesc('submitted_at')
+            ->limit(2000)
+            ->get();
+
+        $lines = [
+            CsvSanitizer::encodeRow([
+                'result_id',
+                'student_name',
+                'student_email',
+                'exam_title',
+                'attempt_number',
+                'score',
+                'total_marks',
+                'percentage',
+                'passed',
+                'correct_count',
+                'incorrect_count',
+                'unanswered_count',
+                'visibility',
+                'submitted_at_utc',
+            ]),
+        ];
+
+        foreach ($rows as $result) {
+            $lines[] = CsvSanitizer::encodeRow([
+                $result->public_id,
+                $result->user->name ?? '',
+                $result->user->email ?? '',
+                $result->version->title ?? '',
+                $result->attempt->attempt_number ?? 1,
+                $result->score,
+                $result->total_marks,
+                $result->percentage,
+                $result->passed ? 'PASSED' : 'FAILED',
+                $result->correct_count,
+                $result->incorrect_count,
+                $result->unanswered_count,
+                $result->visibility->value,
+                $result->submitted_at->toIso8601ZuluString(),
+            ]);
+        }
+
+        $this->auditLogger->record(
+            AuditAction::ResultsExported,
+            AuditOutcome::Success,
+            actor: $actor,
+            targetType: 'results',
+            metadata: ['exported_count' => $rows->count()],
+        );
+
+        return response(implode('', $lines), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="student-results.csv"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function examReport(Request $request, Exam $exam): JsonResponse
     {
-        $exam->load('currentVersion');
+        $exam->load(['currentVersion.versionQuestions.question']);
         $version = $exam->currentVersion;
+
+        $percentages = Result::query()
+            ->where('exam_id', $exam->id)
+            ->orderBy('percentage')
+            ->pluck('percentage')
+            ->map(static fn (string $p): float => (float) $p)
+            ->values();
 
         /** @var object{total_results: int|string, passed_count: int|string|null, avg_score: string|float|null, max_score: string|float|null, min_score: string|float|null, avg_percentage: string|float|null}|null $stats */
         $stats = DB::table('results')
@@ -148,20 +201,148 @@ final class AdminResultController
             ->selectRaw('COUNT(*) as total_results, AVG(score) as avg_score, MAX(score) as max_score, MIN(score) as min_score, AVG(percentage) as avg_percentage, SUM(CASE WHEN passed = 1 THEN 1 ELSE 0 END) as passed_count')
             ->first();
 
+        $totalResults = $stats !== null ? (int) $stats->total_results : 0;
+        $passedCount = $stats !== null && $stats->passed_count !== null ? (int) $stats->passed_count : 0;
+        $medianPercentage = null;
+        if ($percentages->count() > 0) {
+            $mid = intdiv($percentages->count(), 2);
+            $medianPercentage = $percentages->count() % 2 === 1
+                ? round($percentages[$mid], 2)
+                : round(($percentages[$mid - 1] + $percentages[$mid]) / 2, 2);
+        }
+
+        $items = [];
+        if ($version !== null) {
+            // Order results to identify top and bottom quartiles for cohort item discrimination.
+            $rankedAttemptIds = Result::query()
+                ->where('exam_id', $exam->id)
+                ->where('exam_version_id', $version->id)
+                ->orderByDesc('score')
+                ->pluck('attempt_id')
+                ->all();
+
+            $cohortSize = max(1, (int) floor(count($rankedAttemptIds) * 0.27));
+            $canComputeDiscrimination = count($rankedAttemptIds) >= 4;
+            $topAttemptIds = $canComputeDiscrimination ? array_slice($rankedAttemptIds, 0, $cohortSize) : [];
+            $bottomAttemptIds = $canComputeDiscrimination ? array_slice($rankedAttemptIds, -$cohortSize) : [];
+
+            /** @var ExamVersionQuestion $vq */
+            foreach ($version->versionQuestions as $vq) {
+                $rows = DB::table('attempt_questions')
+                    ->join('exam_attempts', 'attempt_questions.attempt_id', '=', 'exam_attempts.id')
+                    ->leftJoin('attempt_answers', 'attempt_questions.id', '=', 'attempt_answers.attempt_question_id')
+                    ->where('attempt_questions.exam_version_question_id', $vq->id)
+                    ->whereIn('exam_attempts.status', ['submitted', 'auto_submitted'])
+                    ->select([
+                        'exam_attempts.id as attempt_id',
+                        'attempt_answers.selected_option',
+                        'attempt_answers.is_correct',
+                    ])
+                    ->get();
+
+                $totalResponses = $rows->count();
+                $correct = 0;
+                $incorrect = 0;
+                $unanswered = 0;
+                $dist = ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0];
+                $topCorrect = 0;
+                $bottomCorrect = 0;
+
+                foreach ($rows as $row) {
+                    $opt = is_string($row->selected_option) ? strtoupper($row->selected_option) : null;
+                    if ($opt !== null && isset($dist[$opt])) {
+                        $dist[$opt]++;
+                    }
+
+                    $isRight = (bool) $row->is_correct;
+                    if ($opt === null) {
+                        $unanswered++;
+                    } elseif ($isRight) {
+                        $correct++;
+                    } else {
+                        $incorrect++;
+                    }
+
+                    if ($canComputeDiscrimination) {
+                        if ($isRight && in_array($row->attempt_id, $topAttemptIds, true)) {
+                            $topCorrect++;
+                        }
+                        if ($isRight && in_array($row->attempt_id, $bottomAttemptIds, true)) {
+                            $bottomCorrect++;
+                        }
+                    }
+                }
+
+                $items[] = [
+                    'position' => $vq->sort_order,
+                    'question_text' => $vq->question_text_snapshot,
+                    'difficulty' => $vq->question !== null ? $vq->question->difficulty->value : 'medium',
+                    'marks' => $vq->marks,
+                    'total_responses' => $totalResponses,
+                    'correct_count' => $correct,
+                    'incorrect_count' => $incorrect,
+                    'unanswered_count' => $unanswered,
+                    'correct_rate' => $totalResponses > 0 ? round(($correct / $totalResponses) * 100, 2) : null,
+                    'discrimination_index' => $canComputeDiscrimination
+                        ? round(($topCorrect / $cohortSize) - ($bottomCorrect / $cohortSize), 2)
+                        : null,
+                    'option_distribution' => $dist,
+                ];
+            }
+        }
+
         return ApiResponse::success([
             'exam' => [
                 'id' => $exam->public_id,
                 'title' => $version !== null ? $version->title : $exam->slug,
+                'status' => $exam->status->value,
+                'version_number' => $version?->version_number,
                 'total_marks' => $version !== null ? $version->total_marks : '0.00',
+                'pass_marks' => $version !== null ? $version->pass_marks : '0.00',
             ],
             'summary' => [
-                'total_results' => $stats !== null ? (int) $stats->total_results : 0,
-                'passed_count' => $stats !== null && $stats->passed_count !== null ? (int) $stats->passed_count : 0,
+                'total_results' => $totalResults,
+                'passed_count' => $passedCount,
+                'pass_rate' => $totalResults > 0 ? round(($passedCount / $totalResults) * 100, 2) : null,
                 'avg_score' => $stats !== null && $stats->avg_score !== null ? round((float) $stats->avg_score, 2) : null,
                 'max_score' => $stats !== null && $stats->max_score !== null ? round((float) $stats->max_score, 2) : null,
                 'min_score' => $stats !== null && $stats->min_score !== null ? round((float) $stats->min_score, 2) : null,
                 'avg_percentage' => $stats !== null && $stats->avg_percentage !== null ? round((float) $stats->avg_percentage, 2) : null,
+                'median_percentage' => $medianPercentage,
             ],
+            'items' => $items,
         ], 'Examination report retrieved.', request: $request);
+    }
+
+    /**
+     * @return Builder<Result>
+     */
+    private function filteredQuery(Request $request): Builder
+    {
+        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
+        $examId = is_string($request->query('exam_id')) ? trim($request->query('exam_id')) : '';
+        $visibility = is_string($request->query('visibility')) ? trim($request->query('visibility')) : '';
+        $dateFrom = is_string($request->query('date_from')) ? trim($request->query('date_from')) : '';
+        $dateTo = is_string($request->query('date_to')) ? trim($request->query('date_to')) : '';
+
+        $query = Result::query()->with(['attempt', 'user', 'exam', 'version']);
+
+        if ($search !== '') {
+            $query->whereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+        }
+        if ($examId !== '') {
+            $query->whereHas('exam', fn ($q) => $q->where('public_id', $examId));
+        }
+        if ($visibility !== '') {
+            $query->where('visibility', $visibility);
+        }
+        if ($dateFrom !== '') {
+            $query->where('submitted_at', '>=', $dateFrom.' 00:00:00');
+        }
+        if ($dateTo !== '') {
+            $query->where('submitted_at', '<=', $dateTo.' 23:59:59');
+        }
+
+        return $query;
     }
 }
