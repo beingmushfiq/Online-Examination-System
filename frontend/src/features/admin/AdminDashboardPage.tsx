@@ -22,12 +22,6 @@ import {
   ErrorState,
   PageHeader,
   Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
 } from '@/components/ui'
 import { useCurrentUser } from '@/features/auth/useAuth'
 import { useChartTheme } from '@/lib/charts/useChartTheme'
@@ -271,45 +265,30 @@ export function AdminDashboardPage() {
               View all results
             </Link>
           </CardHeader>
-          <CardBody className="p-0">
+          <CardBody>
             {recent_results.length === 0 ? (
-              <div className="p-6">
-                <EmptyState
-                  icon={<Award className="h-5 w-5" />}
-                  title="No submissions recorded"
-                  description="Student submission results will appear here once exams are completed."
-                />
-              </div>
+              <EmptyState
+                icon={<Award className="h-5 w-5" />}
+                title="No submissions recorded"
+                description="Student submission results will appear here once exams are completed."
+              />
             ) : (
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Student</TableHeaderCell>
-                    <TableHeaderCell>Exam</TableHeaderCell>
-                    <TableHeaderCell>Score</TableHeaderCell>
-                    <TableHeaderCell>Visibility</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {recent_results.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>
-                        <div className="font-medium text-ink">{row.student?.name ?? 'Unknown'}</div>
-                        <div className="text-xs text-ink-muted">{row.student?.email}</div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-ink">{row.exam?.title ?? 'Examination'}</span>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs tabular-nums">
+              <ul className="divide-y divide-border">
+                {recent_results.map((row) => (
+                  <li key={row.id} className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-sm font-medium text-ink truncate">{row.student?.name ?? 'Unknown'}</p>
+                      <p className="text-xs text-ink-muted truncate">{row.exam?.title ?? 'Examination'}</p>
+                    </div>
+                    <div className="text-right shrink-0 space-y-1">
+                      <Badge tone={visibilityTone(row.visibility)}>{row.visibility.replace('_', ' ')}</Badge>
+                      <p className="font-mono text-xs tabular-nums text-ink-muted">
                         {row.score}/{row.total_marks} ({formatPercentage(Number(row.percentage))})
-                      </TableCell>
-                      <TableCell>
-                        <Badge tone={visibilityTone(row.visibility)}>{row.visibility.replace('_', ' ')}</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </CardBody>
         </Card>

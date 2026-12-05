@@ -4,13 +4,7 @@ import { Button } from './Button'
 
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div
-      role="region"
-      aria-label="Scrollable data table"
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Deque scrollable-region-focusable requires tabIndex=0 on overflow containers.
-      tabIndex={0}
-      className="w-full overflow-x-auto rounded-lg border border-border bg-surface focus-visible:outline-2 focus-visible:outline-accent"
-    >
+    <div className="w-full overflow-x-clip">
       <table className={cn('w-full border-collapse text-left text-sm', className)} {...props} />
     </div>
   )
@@ -31,14 +25,14 @@ export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowEle
 export function TableHeaderCell({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn('px-4 py-3 text-xs font-semibold uppercase tracking-wider text-ink-muted', className)}
+      className={cn('px-3.5 py-3 text-xs font-semibold uppercase tracking-wider text-ink-muted whitespace-nowrap', className)}
       {...props}
     />
   )
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-4 py-3.5 text-ink align-middle', className)} {...props} />
+  return <td className={cn('px-3.5 py-3 text-ink align-middle', className)} {...props} />
 }
 
 export interface PaginationProps {

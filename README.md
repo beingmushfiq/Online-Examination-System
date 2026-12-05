@@ -1,10 +1,11 @@
 <div align="center">
 
+<img src="frontend/public/icon-192.png" alt="Online Examination System Logo" width="84" height="84" />
+
 # Online Examination System
 
 **A Production-Grade, Server-Authoritative MCQ Assessment Platform**
 
-[![CI Quality Gates](https://github.com/beingmushfiq/Online-Examination-System/actions/workflows/ci.yml/badge.svg)](https://github.com/beingmushfiq/Online-Examination-System/actions/workflows/ci.yml)
 ![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%20%7C%208.4%20%7C%208.5-777BB4?logo=php&logoColor=white)
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![React 19.3](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=111)

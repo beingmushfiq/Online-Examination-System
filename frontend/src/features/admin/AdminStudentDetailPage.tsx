@@ -12,6 +12,7 @@ import {
   Eye,
   LogOut,
   Mail,
+  MoreHorizontal,
   Phone,
   ShieldAlert,
   Trash2,
@@ -32,6 +33,10 @@ import {
   CardHeader,
   Dialog,
   DialogContent,
+  Dropdown,
+  DropdownContent,
+  DropdownItem,
+  DropdownTrigger,
   EmptyState,
   ErrorState,
   FormField,
@@ -55,6 +60,7 @@ import { useCurrentUser } from '@/features/auth/useAuth'
 import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
 import { formatDateTime, formatPercentage } from '@/lib/time/format'
+import { useIsCompactViewport } from '@/lib/ui/useIsCompactViewport'
 import { adminApi } from './api'
 import type { AdminResult } from './api'
 import { useSudoAction } from './useSudoAction'
@@ -96,6 +102,7 @@ export function AdminStudentDetailPage() {
   const { data: actor } = useCurrentUser()
   const timezone = actor?.display_timezone ?? 'Asia/Dhaka'
   const { runWithSudo, sudoModal } = useSudoAction()
+  const isCompact = useIsCompactViewport()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [standingAction, setStandingAction] = useState<'suspend' | 'reactivate' | 'deactivate' | null>(null)
@@ -635,77 +642,142 @@ export function AdminStudentDetailPage() {
           ) : (
             <Card>
               <CardBody className="p-0">
-                <Table>
-                  <TableHead>
-                    <TableRow>
-                      <TableHeaderCell>Examination</TableHeaderCell>
-                      <TableHeaderCell>Score</TableHeaderCell>
-                      <TableHeaderCell>Visibility</TableHeaderCell>
-                      <TableHeaderCell>Submitted</TableHeaderCell>
-                      <TableHeaderCell className="text-right">Actions</TableHeaderCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
+                {isCompact ? (
+                  <ul className="divide-y divide-border">
                     {recent_results.map((r) => (
-                      <TableRow key={r.id}>
-                        <TableCell>
-                          <div className="font-medium text-ink">{r.exam?.title ?? 'Examination'}</div>
-                          <div className="text-xs font-mono text-ink-muted">
-                            Attempt #{r.attempt_number ?? 1} · v{r.exam?.version_number ?? 1}
+                      <li key={r.id} className="p-4 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-medium text-ink truncate">{r.exam?.title ?? 'Examination'}</p>
+                            <p className="text-xs font-mono text-ink-muted">
+                              Attempt #{r.attempt_number ?? 1} · v{r.exam?.version_number ?? 1}
+                            </p>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-mono text-xs font-semibold text-ink tabular-nums">
-                            {r.score}/{r.total_marks} ({formatPercentage(Number(r.percentage))})
-                          </div>
-                          <Badge tone={r.passed ? 'success' : 'danger'} className="mt-1">
-                            {r.passed ? 'Passed' : 'Failed'}
+                          <Badge tone={visibilityTone(r.visibility)} className="shrink-0">
+                            {r.visibility.replace('_', ' ')}
                           </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge tone={visibilityTone(r.visibility)}>{r.visibility.replace('_', ' ')}</Badge>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-ink-muted">
-                          {formatDateTime(r.submitted_at, timezone)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            <Button variant="ghost" size="sm" onClick={() => setInspectResultId(r.id)}>
-                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                              Inspect
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-mono font-semibold text-ink tabular-nums">
+                            {r.score}/{r.total_marks} ({formatPercentage(Number(r.percentage))})
+                          </span>
+                          <Badge tone={r.passed ? 'success' : 'danger'}>{r.passed ? 'Passed' : 'Failed'}</Badge>
+                          <span className="font-mono text-ink-muted">{formatDateTime(r.submitted_at, timezone)}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button variant="secondary" size="sm" onClick={() => setInspectResultId(r.id)}>
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            Inspect
+                          </Button>
+                          {r.visibility !== 'released' && (
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              onClick={() => {
+                                setVisibilityReason('')
+                                setVisibilityModal({ result: r, action: 'release' })
+                              }}
+                            >
+                              Release
                             </Button>
-                            {r.visibility !== 'released' && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => {
-                                  setVisibilityReason('')
-                                  setVisibilityModal({ result: r, action: 'release' })
-                                }}
-                              >
-                                Release
-                              </Button>
-                            )}
-                            {r.visibility !== 'withheld' && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-danger hover:text-danger"
-                                onClick={() => {
-                                  setVisibilityReason('')
-                                  setVisibilityModal({ result: r, action: 'withhold' })
-                                }}
-                              >
-                                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                                Withhold
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                          )}
+                          {r.visibility !== 'withheld' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-danger hover:text-danger"
+                              onClick={() => {
+                                setVisibilityReason('')
+                                setVisibilityModal({ result: r, action: 'withhold' })
+                              }}
+                            >
+                              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                              Withhold
+                            </Button>
+                          )}
+                        </div>
+                      </li>
                     ))}
-                  </TableBody>
-                </Table>
+                  </ul>
+                ) : (
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>Examination</TableHeaderCell>
+                        <TableHeaderCell>Score</TableHeaderCell>
+                        <TableHeaderCell>Visibility</TableHeaderCell>
+                        <TableHeaderCell>Submitted</TableHeaderCell>
+                        <TableHeaderCell className="text-right">Actions</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {recent_results.map((r) => (
+                        <TableRow key={r.id}>
+                          <TableCell className="max-w-xs">
+                            <div className="font-medium text-ink truncate">{r.exam?.title ?? 'Examination'}</div>
+                            <div className="text-xs font-mono text-ink-muted whitespace-nowrap">
+                              Attempt #{r.attempt_number ?? 1} · v{r.exam?.version_number ?? 1}
+                            </div>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <div className="font-mono text-xs font-semibold text-ink tabular-nums">
+                              {r.score}/{r.total_marks} ({formatPercentage(Number(r.percentage))})
+                            </div>
+                            <Badge tone={r.passed ? 'success' : 'danger'} className="mt-1">
+                              {r.passed ? 'Passed' : 'Failed'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <Badge tone={visibilityTone(r.visibility)}>{r.visibility.replace('_', ' ')}</Badge>
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                            {formatDateTime(r.submitted_at, timezone)}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1">
+                              <Button variant="ghost" size="sm" onClick={() => setInspectResultId(r.id)}>
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                Inspect
+                              </Button>
+                              <Dropdown>
+                                <DropdownTrigger asChild>
+                                  <Button variant="ghost" size="sm" aria-label="More result actions">
+                                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                  </Button>
+                                </DropdownTrigger>
+                                <DropdownContent>
+                                  {r.visibility !== 'released' && (
+                                    <DropdownItem
+                                      onSelect={() => {
+                                        setVisibilityReason('')
+                                        setVisibilityModal({ result: r, action: 'release' })
+                                      }}
+                                    >
+                                      <CheckCircle2 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                      Release result
+                                    </DropdownItem>
+                                  )}
+                                  {r.visibility !== 'withheld' && (
+                                    <DropdownItem
+                                      danger
+                                      onSelect={() => {
+                                        setVisibilityReason('')
+                                        setVisibilityModal({ result: r, action: 'withhold' })
+                                      }}
+                                    >
+                                      <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                                      Withhold result
+                                    </DropdownItem>
+                                  )}
+                                </DropdownContent>
+                              </Dropdown>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
               </CardBody>
             </Card>
           )}
@@ -721,59 +793,100 @@ export function AdminStudentDetailPage() {
           ) : (
             <Card>
               <CardBody className="p-0">
-                <Table>
-                  <TableHead>
-                    <TableRow>
-                      <TableHeaderCell>Examination</TableHeaderCell>
-                      <TableHeaderCell>Status</TableHeaderCell>
-                      <TableHeaderCell>Started</TableHeaderCell>
-                      <TableHeaderCell>Deadline / Submitted</TableHeaderCell>
-                      <TableHeaderCell className="text-right">Governance</TableHeaderCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
+                {isCompact ? (
+                  <ul className="divide-y divide-border">
                     {attempts.map((a) => (
-                      <TableRow key={a.id}>
-                        <TableCell>
-                          <div className="font-medium text-ink">{a.exam?.title ?? 'Examination'}</div>
-                          <div className="text-xs font-mono text-ink-muted">
-                            Attempt #{a.attempt_number} · v{a.exam?.version_number ?? 1}
+                      <li key={a.id} className="p-4 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-medium text-ink truncate">{a.exam?.title ?? 'Examination'}</p>
+                            <p className="text-xs font-mono text-ink-muted">
+                              Attempt #{a.attempt_number} · v{a.exam?.version_number ?? 1}
+                            </p>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge tone={attemptStatusTone(a.status)}>{a.status.replace('_', ' ')}</Badge>
-                          {a.void_reason && (
-                            <p className="text-xs text-ink-muted mt-0.5 max-w-xs truncate">{a.void_reason}</p>
-                          )}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-ink-muted">
-                          {formatDateTime(a.started_at, timezone)}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-ink-muted">
-                          {a.submitted_at
-                            ? formatDateTime(a.submitted_at, timezone)
-                            : formatDateTime(a.expires_at, timezone)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {a.status === 'in_progress' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-danger hover:text-danger"
-                              onClick={() => {
-                                setVoidReason('')
-                                setVoidAttemptId(a.id)
-                              }}
-                            >
-                              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                              Void Attempt
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
+                          <Badge tone={attemptStatusTone(a.status)} className="shrink-0">
+                            {a.status.replace('_', ' ')}
+                          </Badge>
+                        </div>
+                        <div className="text-xs font-mono text-ink-muted space-y-0.5">
+                          <div>Started: {formatDateTime(a.started_at, timezone)}</div>
+                          <div>
+                            {a.submitted_at ? 'Submitted' : 'Expires'}:{' '}
+                            {formatDateTime(a.submitted_at ?? a.expires_at, timezone)}
+                          </div>
+                        </div>
+                        {a.status === 'in_progress' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-danger hover:text-danger"
+                            onClick={() => {
+                              setVoidReason('')
+                              setVoidAttemptId(a.id)
+                            }}
+                          >
+                            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                            Void Attempt
+                          </Button>
+                        )}
+                      </li>
                     ))}
-                  </TableBody>
-                </Table>
+                  </ul>
+                ) : (
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>Examination</TableHeaderCell>
+                        <TableHeaderCell>Status</TableHeaderCell>
+                        <TableHeaderCell>Started</TableHeaderCell>
+                        <TableHeaderCell>Deadline / Submitted</TableHeaderCell>
+                        <TableHeaderCell className="text-right">Governance</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {attempts.map((a) => (
+                        <TableRow key={a.id}>
+                          <TableCell className="max-w-xs">
+                            <div className="font-medium text-ink truncate">{a.exam?.title ?? 'Examination'}</div>
+                            <div className="text-xs font-mono text-ink-muted whitespace-nowrap">
+                              Attempt #{a.attempt_number} · v{a.exam?.version_number ?? 1}
+                            </div>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <Badge tone={attemptStatusTone(a.status)}>{a.status.replace('_', ' ')}</Badge>
+                            {a.void_reason && (
+                              <p className="text-xs text-ink-muted mt-0.5 max-w-[160px] truncate">{a.void_reason}</p>
+                            )}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                            {formatDateTime(a.started_at, timezone)}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                            {a.submitted_at
+                              ? formatDateTime(a.submitted_at, timezone)
+                              : formatDateTime(a.expires_at, timezone)}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            {a.status === 'in_progress' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-danger hover:text-danger"
+                                onClick={() => {
+                                  setVoidReason('')
+                                  setVoidAttemptId(a.id)
+                                }}
+                              >
+                                <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                                Void Attempt
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
               </CardBody>
             </Card>
           )}
@@ -789,25 +902,12 @@ export function AdminStudentDetailPage() {
           ) : (
             <Card>
               <CardBody className="p-0">
-                <Table>
-                  <TableHead>
-                    <TableRow>
-                      <TableHeaderCell>Event</TableHeaderCell>
-                      <TableHeaderCell>Actor</TableHeaderCell>
-                      <TableHeaderCell>Outcome</TableHeaderCell>
-                      <TableHeaderCell>Network</TableHeaderCell>
-                      <TableHeaderCell>Timestamp</TableHeaderCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
+                {isCompact ? (
+                  <ul className="divide-y divide-border">
                     {audit_logs.map((log) => (
-                      <TableRow key={log.id}>
-                        <TableCell>
-                          <span className="font-mono text-xs font-medium text-ink">{log.action}</span>
-                          {log.reason && <p className="text-xs text-ink-muted mt-0.5">{log.reason}</p>}
-                        </TableCell>
-                        <TableCell className="text-xs text-ink-muted">{log.actor_name}</TableCell>
-                        <TableCell>
+                      <li key={log.id} className="p-4 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-mono text-xs font-medium text-ink break-all">{log.action}</span>
                           <Badge
                             tone={
                               log.outcome === 'success'
@@ -816,20 +916,64 @@ export function AdminStudentDetailPage() {
                                   ? 'warning'
                                   : 'danger'
                             }
+                            className="shrink-0"
                           >
                             {log.outcome}
                           </Badge>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-ink-muted">
-                          {log.ip_prefix ?? '—'}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-ink-muted">
-                          {formatDateTime(log.created_at, timezone)}
-                        </TableCell>
-                      </TableRow>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                          <span>{log.actor_name}</span>
+                          <span className="font-mono">{formatDateTime(log.created_at, timezone)}</span>
+                        </div>
+                        {log.reason && <p className="text-xs text-ink">{log.reason}</p>}
+                      </li>
                     ))}
-                  </TableBody>
-                </Table>
+                  </ul>
+                ) : (
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>Event</TableHeaderCell>
+                        <TableHeaderCell>Actor</TableHeaderCell>
+                        <TableHeaderCell>Outcome</TableHeaderCell>
+                        <TableHeaderCell>Network</TableHeaderCell>
+                        <TableHeaderCell>Timestamp</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {audit_logs.map((log) => (
+                        <TableRow key={log.id}>
+                          <TableCell className="max-w-[240px]">
+                            <span className="font-mono text-xs font-medium text-ink break-words">{log.action}</span>
+                            {log.reason && <p className="text-xs text-ink-muted mt-0.5 line-clamp-2">{log.reason}</p>}
+                          </TableCell>
+                          <TableCell className="text-xs text-ink-muted max-w-[160px] truncate">
+                            {log.actor_name}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            <Badge
+                              tone={
+                                log.outcome === 'success'
+                                  ? 'success'
+                                  : log.outcome === 'denied'
+                                    ? 'warning'
+                                    : 'danger'
+                              }
+                            >
+                              {log.outcome}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                            {log.ip_prefix ?? '—'}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                            {formatDateTime(log.created_at, timezone)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
               </CardBody>
             </Card>
           )}

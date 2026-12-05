@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, Plus, Search, Shield, UserCheck, UserMinus, Users } from 'lucide-react'
+import { Eye, MoreHorizontal, Plus, Search, Shield, UserCheck, UserMinus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
@@ -13,6 +13,10 @@ import {
   CardBody,
   Dialog,
   DialogContent,
+  Dropdown,
+  DropdownContent,
+  DropdownItem,
+  DropdownTrigger,
   EmptyState,
   ErrorState,
   FormField,
@@ -38,6 +42,7 @@ import { useCurrentUser } from '@/features/auth/useAuth'
 import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
 import { formatDateTime } from '@/lib/time/format'
+import { useIsCompactViewport } from '@/lib/ui/useIsCompactViewport'
 import { adminApi } from './api'
 import type { AdminStudentSummary } from './api'
 import { useSudoAction } from './useSudoAction'
@@ -69,6 +74,7 @@ export function UsersGovernancePage() {
   const { data: user } = useCurrentUser()
   const timezone = user?.display_timezone ?? 'UTC'
   const { runWithSudo, sudoModal } = useSudoAction()
+  const isCompact = useIsCompactViewport()
 
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -211,107 +217,204 @@ export function UsersGovernancePage() {
           ) : (
             <Card>
               <CardBody className="p-0">
-                <Table>
-                  <TableHead>
-                    <TableRow>
-                      <TableHeaderCell>Student</TableHeaderCell>
-                      <TableHeaderCell>Status</TableHeaderCell>
-                      <TableHeaderCell>Attempts / Results</TableHeaderCell>
-                      <TableHeaderCell>Last Login</TableHeaderCell>
-                      <TableHeaderCell className="text-right">Governance</TableHeaderCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
+                {isCompact ? (
+                  <ul className="divide-y divide-border">
                     {studentsQuery.data.items.map((student) => (
-                      <TableRow key={student.id}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
+                      <li key={student.id} className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
                             <Avatar name={student.name} src={student.avatar_url} size="sm" decorative />
                             <div className="min-w-0">
-                              <div className="font-medium text-ink">
-                                <Link
-                                  to={`/admin/users/students/${student.id}`}
-                                  className="hover:text-accent hover:underline transition-colors"
-                                >
-                                  {student.name}
-                                </Link>
-                                {student.student_id && (
-                                  <span className="ml-2 font-mono text-xs text-ink-muted">ID {student.student_id}</span>
-                                )}
-                              </div>
-                              <div className="text-xs text-ink-muted truncate">
-                                {student.email}
-                                {student.department ? ` · ${student.department}` : ''}
-                                {student.batch ? ` (${student.batch})` : ''}
-                              </div>
+                              <Link
+                                to={`/admin/users/students/${student.id}`}
+                                className="font-medium text-ink hover:text-accent hover:underline block truncate"
+                              >
+                                {student.name}
+                              </Link>
+                              <p className="text-xs text-ink-muted truncate">{student.email}</p>
+                              <p className="text-xs text-ink-muted font-mono mt-0.5 truncate">
+                                {[student.student_id ? `ID ${student.student_id}` : null, student.batch]
+                                  .filter(Boolean)
+                                  .join(' · ') || 'No academic ID'}
+                              </p>
                             </div>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge tone={accountStatusTone(student.status)}>{student.status}</Badge>
-                          {student.status_reason && (
-                            <p className="text-xs text-ink-muted mt-0.5 max-w-xs truncate">{student.status_reason}</p>
+                          <Badge tone={accountStatusTone(student.status)} className="shrink-0">
+                            {student.status}
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-ink-muted">
+                          <span className="font-mono tabular-nums">
+                            {student.attempts_count} attempts · {student.results_count} results
+                          </span>
+                          <span className="font-mono">
+                            Last: {student.last_login_at ? formatDateTime(student.last_login_at, timezone) : 'Never'}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <Link to={`/admin/users/students/${student.id}`}>
+                            <Button variant="secondary" size="sm">
+                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                              Overview
+                            </Button>
+                          </Link>
+                          {student.status !== 'deactivated' && (
+                            <Dropdown>
+                              <DropdownTrigger asChild>
+                                <Button variant="ghost" size="sm" aria-label={`Actions for ${student.name}`}>
+                                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                  Actions
+                                </Button>
+                              </DropdownTrigger>
+                              <DropdownContent>
+                                {student.status === 'active' && (
+                                  <DropdownItem
+                                    onSelect={() => {
+                                      setReason('')
+                                      setStudentAction({ student, action: 'suspend' })
+                                    }}
+                                  >
+                                    <UserMinus className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                    Suspend account
+                                  </DropdownItem>
+                                )}
+                                {student.status === 'suspended' && (
+                                  <DropdownItem
+                                    onSelect={() => {
+                                      setReason('')
+                                      setStudentAction({ student, action: 'reactivate' })
+                                    }}
+                                  >
+                                    <UserCheck className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                    Reactivate account
+                                  </DropdownItem>
+                                )}
+                                <DropdownItem
+                                  danger
+                                  onSelect={() => {
+                                    setReason('')
+                                    setStudentAction({ student, action: 'deactivate' })
+                                  }}
+                                >
+                                  Deactivate account
+                                </DropdownItem>
+                              </DropdownContent>
+                            </Dropdown>
                           )}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs tabular-nums">
-                          {student.attempts_count} attempts · {student.results_count} results
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-ink-muted">
-                          {student.last_login_at ? formatDateTime(student.last_login_at, timezone) : 'Never'}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            <Link to={`/admin/users/students/${student.id}`}>
-                              <Button variant="ghost" size="sm">
-                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                Overview
-                              </Button>
-                            </Link>
-                            {student.status === 'active' && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => {
-                                  setReason('')
-                                  setStudentAction({ student, action: 'suspend' })
-                                }}
-                              >
-                                <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
-                                Suspend
-                              </Button>
-                            )}
-                            {student.status === 'suspended' && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => {
-                                  setReason('')
-                                  setStudentAction({ student, action: 'reactivate' })
-                                }}
-                              >
-                                <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                                Reactivate
-                              </Button>
-                            )}
-                            {student.status !== 'deactivated' && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-danger hover:text-danger"
-                                onClick={() => {
-                                  setReason('')
-                                  setStudentAction({ student, action: 'deactivate' })
-                                }}
-                              >
-                                Deactivate
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                        </div>
+                      </li>
                     ))}
-                  </TableBody>
-                </Table>
+                  </ul>
+                ) : (
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>Student</TableHeaderCell>
+                        <TableHeaderCell>Status</TableHeaderCell>
+                        <TableHeaderCell>Activity</TableHeaderCell>
+                        <TableHeaderCell>Last Login</TableHeaderCell>
+                        <TableHeaderCell className="text-right">Actions</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {studentsQuery.data.items.map((student) => (
+                        <TableRow key={student.id}>
+                          <TableCell className="max-w-sm">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <Avatar name={student.name} src={student.avatar_url} size="sm" decorative />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium text-ink">
+                                  <Link
+                                    to={`/admin/users/students/${student.id}`}
+                                    className="hover:text-accent hover:underline transition-colors truncate"
+                                  >
+                                    {student.name}
+                                  </Link>
+                                  {student.student_id && (
+                                    <span className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                                      ID {student.student_id}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-xs text-ink-muted truncate">
+                                  {student.email}
+                                  {student.batch ? ` · ${student.batch}` : ''}
+                                </div>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge tone={accountStatusTone(student.status)}>{student.status}</Badge>
+                            {student.status_reason && (
+                              <p className="text-xs text-ink-muted mt-0.5 max-w-[180px] truncate">
+                                {student.status_reason}
+                              </p>
+                            )}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs tabular-nums whitespace-nowrap">
+                            <div>{student.attempts_count} attempts</div>
+                            <div className="text-ink-muted">{student.results_count} results</div>
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                            {student.last_login_at ? formatDateTime(student.last_login_at, timezone) : 'Never'}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1">
+                              <Link to={`/admin/users/students/${student.id}`}>
+                                <Button variant="ghost" size="sm">
+                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Overview
+                                </Button>
+                              </Link>
+                              {student.status !== 'deactivated' && (
+                                <Dropdown>
+                                  <DropdownTrigger asChild>
+                                    <Button variant="ghost" size="sm" aria-label={`More actions for ${student.name}`}>
+                                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                    </Button>
+                                  </DropdownTrigger>
+                                  <DropdownContent>
+                                    {student.status === 'active' && (
+                                      <DropdownItem
+                                        onSelect={() => {
+                                          setReason('')
+                                          setStudentAction({ student, action: 'suspend' })
+                                        }}
+                                      >
+                                        <UserMinus className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                        Suspend
+                                      </DropdownItem>
+                                    )}
+                                    {student.status === 'suspended' && (
+                                      <DropdownItem
+                                        onSelect={() => {
+                                          setReason('')
+                                          setStudentAction({ student, action: 'reactivate' })
+                                        }}
+                                      >
+                                        <UserCheck className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                        Reactivate
+                                      </DropdownItem>
+                                    )}
+                                    <DropdownItem
+                                      danger
+                                      onSelect={() => {
+                                        setReason('')
+                                        setStudentAction({ student, action: 'deactivate' })
+                                      }}
+                                    >
+                                      Deactivate
+                                    </DropdownItem>
+                                  </DropdownContent>
+                                </Dropdown>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
                 <div className="p-4 border-t border-border">
                   <Pagination
                     page={studentsQuery.data.pagination.current_page}
@@ -340,45 +443,77 @@ export function UsersGovernancePage() {
           ) : (
             <Card>
               <CardBody className="p-0">
-                <Table>
-                  <TableHead>
-                    <TableRow>
-                      <TableHeaderCell>Administrator</TableHeaderCell>
-                      <TableHeaderCell>Status</TableHeaderCell>
-                      <TableHeaderCell>MFA</TableHeaderCell>
-                      <TableHeaderCell>Last Login</TableHeaderCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
+                {isCompact ? (
+                  <ul className="divide-y divide-border">
                     {adminsQuery.data.map((admin) => (
-                      <TableRow key={admin.id}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
+                      <li key={admin.id} className="p-4 space-y-2.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
                             <Avatar name={admin.name} src={admin.avatar_url} size="sm" decorative />
                             <div className="min-w-0">
-                              <div className="font-medium text-ink">{admin.name}</div>
-                              <div className="text-xs text-ink-muted truncate">
-                                {admin.email}
-                                {admin.department ? ` · ${admin.department}` : ''}
-                              </div>
+                              <p className="font-medium text-ink truncate">{admin.name}</p>
+                              <p className="text-xs text-ink-muted truncate">{admin.email}</p>
+                              {admin.department && (
+                                <p className="text-xs text-ink-muted truncate">{admin.department}</p>
+                              )}
                             </div>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge tone={accountStatusTone(admin.status)}>{admin.status}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge tone={admin.mfa_enabled ? 'success' : 'warning'}>
-                            {admin.mfa_enabled ? 'TOTP Active' : 'Pending'}
+                          <Badge tone={accountStatusTone(admin.status)} className="shrink-0">
+                            {admin.status}
                           </Badge>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-ink-muted">
-                          {admin.last_login_at ? formatDateTime(admin.last_login_at, timezone) : 'Never'}
-                        </TableCell>
-                      </TableRow>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                          <Badge tone={admin.mfa_enabled ? 'success' : 'warning'}>
+                            {admin.mfa_enabled ? 'TOTP Active' : 'MFA Pending'}
+                          </Badge>
+                          <span className="font-mono">
+                            Last: {admin.last_login_at ? formatDateTime(admin.last_login_at, timezone) : 'Never'}
+                          </span>
+                        </div>
+                      </li>
                     ))}
-                  </TableBody>
-                </Table>
+                  </ul>
+                ) : (
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>Administrator</TableHeaderCell>
+                        <TableHeaderCell>Status</TableHeaderCell>
+                        <TableHeaderCell>MFA</TableHeaderCell>
+                        <TableHeaderCell>Last Login</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {adminsQuery.data.map((admin) => (
+                        <TableRow key={admin.id}>
+                          <TableCell className="max-w-sm">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <Avatar name={admin.name} src={admin.avatar_url} size="sm" decorative />
+                              <div className="min-w-0">
+                                <div className="font-medium text-ink truncate">{admin.name}</div>
+                                <div className="text-xs text-ink-muted truncate">
+                                  {admin.email}
+                                  {admin.department ? ` · ${admin.department}` : ''}
+                                </div>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge tone={accountStatusTone(admin.status)}>{admin.status}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge tone={admin.mfa_enabled ? 'success' : 'warning'}>
+                              {admin.mfa_enabled ? 'TOTP Active' : 'Pending'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                            {admin.last_login_at ? formatDateTime(admin.last_login_at, timezone) : 'Never'}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
               </CardBody>
             </Card>
           )}

@@ -42,6 +42,7 @@ import {
 } from '@/components/ui'
 import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
+import { useIsCompactViewport } from '@/lib/ui/useIsCompactViewport'
 import { adminApi } from './api'
 import type { AdminCategory, AdminQuestion, CsvImportReport, Difficulty } from './api'
 
@@ -82,6 +83,7 @@ function statusTone(status: AdminQuestion['status']): 'success' | 'neutral' | 'w
 export function QuestionBankPage() {
   const queryClient = useQueryClient()
   const { notify } = useToast()
+  const isCompact = useIsCompactViewport()
 
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -515,81 +517,141 @@ export function QuestionBankPage() {
       ) : (
         <Card>
           <CardBody className="p-0">
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Question</TableHeaderCell>
-                  <TableHeaderCell>Category</TableHeaderCell>
-                  <TableHeaderCell>Difficulty</TableHeaderCell>
-                  <TableHeaderCell>Answer</TableHeaderCell>
-                  <TableHeaderCell>Status</TableHeaderCell>
-                  <TableHeaderCell className="text-right">Actions</TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
+            {isCompact ? (
+              <ul className="divide-y divide-border">
                 {questionsQuery.data.items.map((q) => (
-                  <TableRow key={q.id}>
-                    <TableCell className="max-w-md">
-                      <p className="font-medium text-ink line-clamp-2">{q.question_text}</p>
-                      <p className="text-xs text-ink-muted mt-0.5 truncate">
-                        A: {q.option_a} · B: {q.option_b}
-                      </p>
-                    </TableCell>
-                    <TableCell className="text-ink-muted">{q.category?.name ?? '—'}</TableCell>
-                    <TableCell>
+                  <li key={q.id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-medium text-sm text-ink line-clamp-3">{q.question_text}</p>
+                      <Badge tone={statusTone(q.status)} className="shrink-0">
+                        {q.status}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-ink-muted truncate">
+                      A: {q.option_a} · B: {q.option_b}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-ink-muted">{q.category?.name ?? 'Uncategorized'}</span>
                       <Badge tone={difficultyTone(q.difficulty)}>{q.difficulty}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-mono text-xs font-semibold text-ink">{q.correct_answer}</span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge tone={statusTone(q.status)}>{q.status}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEditQuestion(q)}
-                          aria-label={`Edit question ${q.question_text.slice(0, 24)}`}
-                        >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          Edit
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => toggleArchiveMutation.mutate(q)}
-                          disabled={toggleArchiveMutation.isPending}
-                          aria-label={q.status === 'archived' ? 'Restore question' : 'Archive question'}
-                        >
-                          {q.status === 'archived' ? (
-                            <>
-                              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                              Restore
-                            </>
-                          ) : (
-                            <>
-                              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                              Archive
-                            </>
-                          )}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeletingQuestion(q)}
-                          aria-label="Delete question"
-                          className="text-danger hover:text-danger"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                      <span className="font-mono font-semibold text-ink">Key: {q.correct_answer}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1 pt-1">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => openEditQuestion(q)}
+                        aria-label={`Edit question ${q.question_text.slice(0, 24)}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleArchiveMutation.mutate(q)}
+                        disabled={toggleArchiveMutation.isPending}
+                        aria-label={q.status === 'archived' ? 'Restore question' : 'Archive question'}
+                      >
+                        {q.status === 'archived' ? (
+                          <>
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            Restore
+                          </>
+                        ) : (
+                          <>
+                            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                            Archive
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeletingQuestion(q)}
+                        aria-label="Delete question"
+                        className="text-danger hover:text-danger"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </li>
                 ))}
-              </TableBody>
-            </Table>
+              </ul>
+            ) : (
+              <Table className="table-fixed">
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell className="w-[38%]">Question</TableHeaderCell>
+                    <TableHeaderCell className="w-[18%]">Category</TableHeaderCell>
+                    <TableHeaderCell className="w-[11%]">Difficulty</TableHeaderCell>
+                    <TableHeaderCell className="w-[8%]">Key</TableHeaderCell>
+                    <TableHeaderCell className="w-[10%]">Status</TableHeaderCell>
+                    <TableHeaderCell className="w-[15%] text-right">Actions</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {questionsQuery.data.items.map((q) => (
+                    <TableRow key={q.id}>
+                      <TableCell>
+                        <p className="font-medium text-ink line-clamp-2 break-words">{q.question_text}</p>
+                        <p className="text-xs text-ink-muted mt-0.5 truncate">
+                          A: {q.option_a} · B: {q.option_b}
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-ink-muted">
+                        <span className="block truncate">{q.category?.name ?? '—'}</span>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <Badge tone={difficultyTone(q.difficulty)}>{q.difficulty}</Badge>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <span className="font-mono text-xs font-semibold text-ink">{q.correct_answer}</span>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <Badge tone={statusTone(q.status)}>{q.status}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-0.5">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openEditQuestion(q)}
+                            aria-label={`Edit question ${q.question_text.slice(0, 24)}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleArchiveMutation.mutate(q)}
+                            disabled={toggleArchiveMutation.isPending}
+                            aria-label={q.status === 'archived' ? 'Restore question' : 'Archive question'}
+                            title={q.status === 'archived' ? 'Restore question' : 'Archive question'}
+                          >
+                            {q.status === 'archived' ? (
+                              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeletingQuestion(q)}
+                            aria-label="Delete question"
+                            title="Delete question"
+                            className="text-danger hover:text-danger"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
             <div className="p-4 border-t border-border">
               <Pagination
                 page={questionsQuery.data.pagination.current_page}

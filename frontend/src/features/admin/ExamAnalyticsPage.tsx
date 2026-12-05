@@ -23,11 +23,13 @@ import {
 import { useChartTheme } from '@/lib/charts/useChartTheme'
 import { queryKeys } from '@/lib/query/keys'
 import { formatPercentage } from '@/lib/time/format'
+import { useIsCompactViewport } from '@/lib/ui/useIsCompactViewport'
 import { adminApi } from './api'
 
 export function ExamAnalyticsPage() {
   const { examId } = useParams<{ examId: string }>()
   const chartTheme = useChartTheme()
+  const isCompact = useIsCompactViewport()
 
   const reportQuery = useQuery({
     queryKey: queryKeys.admin.examReport(examId ?? ''),
@@ -176,6 +178,36 @@ export function ExamAnalyticsPage() {
         <CardBody className="p-0">
           {items.length === 0 ? (
             <div className="p-6 text-sm text-ink-muted">No questions present on the active version.</div>
+          ) : isCompact ? (
+            <ul className="divide-y divide-border">
+              {items.map((item) => (
+                <li key={item.position} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-medium text-ink">
+                      <span className="font-mono text-xs text-ink-muted mr-1.5">Q{item.position}</span>
+                      {item.question_text}
+                    </p>
+                    <Badge tone="neutral" className="shrink-0">
+                      {item.difficulty}
+                    </Badge>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono">
+                    <span className="font-semibold text-ink">
+                      Facility: {item.correct_rate !== null ? formatPercentage(item.correct_rate) : '—'} (
+                      {item.correct_count}/{item.total_responses})
+                    </span>
+                    <span className="text-ink-muted">
+                      D: {item.discrimination_index !== null ? item.discrimination_index.toFixed(2) : 'Need 4+'}
+                    </span>
+                  </div>
+                  <p className="font-mono text-xs text-ink-muted">
+                    A:{item.option_distribution.A} · B:{item.option_distribution.B} · C:{item.option_distribution.C} · D:
+                    {item.option_distribution.D}
+                    {item.unanswered_count > 0 && ` · Blank:${item.unanswered_count}`}
+                  </p>
+                </li>
+              ))}
+            </ul>
           ) : (
             <Table>
               <TableHead>
@@ -184,27 +216,31 @@ export function ExamAnalyticsPage() {
                   <TableHeaderCell>Question</TableHeaderCell>
                   <TableHeaderCell>Facility Rate</TableHeaderCell>
                   <TableHeaderCell>Discrimination</TableHeaderCell>
-                  <TableHeaderCell>Distractor Spread (A / B / C / D)</TableHeaderCell>
+                  <TableHeaderCell>Distractor Spread</TableHeaderCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {items.map((item) => (
                   <TableRow key={item.position}>
-                    <TableCell className="font-mono text-xs text-ink-muted">Q{item.position}</TableCell>
-                    <TableCell className="max-w-md">
-                      <p className="text-sm text-ink line-clamp-2">{item.question_text}</p>
-                      <Badge tone="neutral">{item.difficulty}</Badge>
+                    <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                      Q{item.position}
                     </TableCell>
-                    <TableCell className="font-mono text-xs font-semibold text-ink tabular-nums">
+                    <TableCell className="max-w-sm">
+                      <p className="text-sm text-ink line-clamp-2">{item.question_text}</p>
+                      <Badge tone="neutral" className="mt-1">
+                        {item.difficulty}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs font-semibold text-ink tabular-nums whitespace-nowrap">
                       {item.correct_rate !== null ? formatPercentage(item.correct_rate) : '—'}
                       <div className="font-normal text-ink-muted">
                         {item.correct_count}/{item.total_responses} correct
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-ink tabular-nums">
+                    <TableCell className="font-mono text-xs text-ink tabular-nums whitespace-nowrap">
                       {item.discrimination_index !== null ? item.discrimination_index.toFixed(2) : 'Need 4+'}
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-ink-muted">
+                    <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
                       A:{item.option_distribution.A} · B:{item.option_distribution.B} · C:{item.option_distribution.C} · D:
                       {item.option_distribution.D}
                       {item.unanswered_count > 0 && ` · Blank:${item.unanswered_count}`}

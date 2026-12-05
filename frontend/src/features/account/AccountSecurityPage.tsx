@@ -40,6 +40,7 @@ import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
 import { ThemePreferenceSelector } from '@/lib/theme/theme'
 import { formatDateTime } from '@/lib/time/format'
+import { useIsCompactViewport } from '@/lib/ui/useIsCompactViewport'
 
 type ProfileValues = z.infer<typeof updateProfileSchema>
 type PasswordValues = z.infer<typeof updatePasswordSchema>
@@ -51,6 +52,7 @@ export function AccountSecurityPage() {
   const [sudoAction, setSudoAction] = useState<'regen' | 'disable' | null>(null)
   const [newCodes, setNewCodes] = useState<string[] | null>(null)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
+  const isCompact = useIsCompactViewport()
 
   const profileForm = useForm<ProfileValues>({
     resolver: zodResolver(updateProfileSchema),
@@ -485,47 +487,90 @@ export function AccountSecurityPage() {
               description="Your authenticated browser sessions will appear here."
             />
           ) : (
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Device / Browser</TableHeaderCell>
-                  <TableHeaderCell>Network Prefix</TableHeaderCell>
-                  <TableHeaderCell>Last Activity</TableHeaderCell>
-                  <TableHeaderCell className="text-right">Action</TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {sessionsQuery.data.map((session) => (
-                  <TableRow key={session.id}>
-                    <TableCell className="max-w-xs truncate">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate">{session.user_agent ?? 'Unknown browser'}</span>
-                        {session.is_current && <Badge tone="success">Current</Badge>}
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-ink-muted">
-                      {session.ip_prefix ?? '—'}
-                    </TableCell>
-                    <TableCell className="text-xs text-ink-muted">
-                      {formatDateTime(session.last_active_at, user?.display_timezone)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {!session.is_current && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => revokeMutation.mutate(session.id)}
-                          loading={revokeMutation.isPending}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-danger" aria-hidden="true" />
-                          Revoke
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <Card>
+              <CardBody className="p-0">
+                {isCompact ? (
+                  <ul className="divide-y divide-border">
+                    {sessionsQuery.data.map((session) => (
+                      <li key={session.id} className="p-4 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-medium text-ink break-words">
+                            {session.user_agent ?? 'Unknown browser'}
+                          </p>
+                          {session.is_current && (
+                            <Badge tone="success" className="shrink-0">
+                              Current
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted font-mono">
+                          <span>{session.ip_prefix ?? '—'}</span>
+                          <span>{formatDateTime(session.last_active_at, user?.display_timezone)}</span>
+                        </div>
+                        {!session.is_current && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-danger hover:text-danger"
+                            onClick={() => revokeMutation.mutate(session.id)}
+                            loading={revokeMutation.isPending}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Revoke
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>Device / Browser</TableHeaderCell>
+                        <TableHeaderCell>Network Prefix</TableHeaderCell>
+                        <TableHeaderCell>Last Activity</TableHeaderCell>
+                        <TableHeaderCell className="text-right">Action</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {sessionsQuery.data.map((session) => (
+                        <TableRow key={session.id}>
+                          <TableCell className="max-w-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="truncate">{session.user_agent ?? 'Unknown browser'}</span>
+                              {session.is_current && (
+                                <Badge tone="success" className="shrink-0">
+                                  Current
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                            {session.ip_prefix ?? '—'}
+                          </TableCell>
+                          <TableCell className="text-xs text-ink-muted whitespace-nowrap">
+                            {formatDateTime(session.last_active_at, user?.display_timezone)}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            {!session.is_current && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => revokeMutation.mutate(session.id)}
+                                loading={revokeMutation.isPending}
+                              >
+                                <Trash2 className="h-3.5 w-3.5 text-danger" aria-hidden="true" />
+                                Revoke
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardBody>
+            </Card>
           )}
         </TabsContent>
       </Tabs>

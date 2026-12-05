@@ -23,11 +23,13 @@ import {
 import { useCurrentUser } from '@/features/auth/useAuth'
 import { queryKeys } from '@/lib/query/keys'
 import { formatDateTime } from '@/lib/time/format'
+import { useIsCompactViewport } from '@/lib/ui/useIsCompactViewport'
 import { adminApi } from './api'
 
 export function AuditLogsPage() {
   const { data: user } = useCurrentUser()
   const timezone = user?.display_timezone ?? 'UTC'
+  const isCompact = useIsCompactViewport()
 
   const [page, setPage] = useState(1)
   const [actionFilter, setActionFilter] = useState('')
@@ -99,34 +101,12 @@ export function AuditLogsPage() {
       ) : (
         <Card>
           <CardBody className="p-0">
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Action</TableHeaderCell>
-                  <TableHeaderCell>Actor</TableHeaderCell>
-                  <TableHeaderCell>Target &amp; Reason</TableHeaderCell>
-                  <TableHeaderCell>Outcome</TableHeaderCell>
-                  <TableHeaderCell>Timestamp</TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
+            {isCompact ? (
+              <ul className="divide-y divide-border">
                 {logsQuery.data.items.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell className="font-mono text-xs text-ink">{entry.action}</TableCell>
-                    <TableCell>
-                      <div className="text-sm text-ink">{entry.actor_name}</div>
-                      {entry.actor_role && <div className="text-xs text-ink-muted">{entry.actor_role}</div>}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2 text-xs font-mono text-ink-muted">
-                        <span>
-                          {entry.target_type ?? '—'} {entry.target_id ? `(${entry.target_id.slice(0, 8)}…)` : ''}
-                        </span>
-                        {entry.target_id && <CopyButton value={entry.target_id} label="ID" />}
-                      </div>
-                      {entry.reason && <p className="text-xs text-ink mt-0.5">{entry.reason}</p>}
-                    </TableCell>
-                    <TableCell>
+                  <li key={entry.id} className="p-4 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono text-xs font-medium text-ink break-all">{entry.action}</span>
                       <Badge
                         tone={
                           entry.outcome === 'success'
@@ -135,17 +115,81 @@ export function AuditLogsPage() {
                               ? 'warning'
                               : 'danger'
                         }
+                        className="shrink-0"
                       >
                         {entry.outcome}
                       </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-ink-muted">
-                      {formatDateTime(entry.created_at, timezone)}
-                    </TableCell>
-                  </TableRow>
+                    </div>
+                    <div className="text-xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        {entry.actor_name}
+                        {entry.actor_role ? ` (${entry.actor_role})` : ''}
+                      </span>
+                      <span className="font-mono">{formatDateTime(entry.created_at, timezone)}</span>
+                    </div>
+                    {entry.target_type && (
+                      <div className="flex items-center gap-2 text-xs font-mono text-ink-muted">
+                        <span>
+                          {entry.target_type} {entry.target_id ? `(${entry.target_id.slice(0, 8)}…)` : ''}
+                        </span>
+                        {entry.target_id && <CopyButton value={entry.target_id} label="ID" />}
+                      </div>
+                    )}
+                    {entry.reason && <p className="text-xs text-ink">{entry.reason}</p>}
+                  </li>
                 ))}
-              </TableBody>
-            </Table>
+              </ul>
+            ) : (
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Action</TableHeaderCell>
+                    <TableHeaderCell>Actor</TableHeaderCell>
+                    <TableHeaderCell>Target &amp; Reason</TableHeaderCell>
+                    <TableHeaderCell>Outcome</TableHeaderCell>
+                    <TableHeaderCell>Timestamp</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {logsQuery.data.items.map((entry) => (
+                    <TableRow key={entry.id}>
+                      <TableCell className="font-mono text-xs text-ink break-words max-w-[220px]">
+                        {entry.action}
+                      </TableCell>
+                      <TableCell className="max-w-[180px]">
+                        <div className="text-sm text-ink truncate">{entry.actor_name}</div>
+                        {entry.actor_role && <div className="text-xs text-ink-muted">{entry.actor_role}</div>}
+                      </TableCell>
+                      <TableCell className="max-w-[240px]">
+                        <div className="flex items-center gap-2 text-xs font-mono text-ink-muted">
+                          <span className="truncate">
+                            {entry.target_type ?? '—'} {entry.target_id ? `(${entry.target_id.slice(0, 8)}…)` : ''}
+                          </span>
+                          {entry.target_id && <CopyButton value={entry.target_id} label="ID" />}
+                        </div>
+                        {entry.reason && <p className="text-xs text-ink mt-0.5 line-clamp-2">{entry.reason}</p>}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <Badge
+                          tone={
+                            entry.outcome === 'success'
+                              ? 'success'
+                              : entry.outcome === 'denied'
+                                ? 'warning'
+                                : 'danger'
+                          }
+                        >
+                          {entry.outcome}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                        {formatDateTime(entry.created_at, timezone)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
             <div className="p-4 border-t border-border">
               <Pagination
                 page={logsQuery.data.pagination.current_page}

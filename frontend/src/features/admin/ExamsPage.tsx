@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   History,
   Lock,
+  MoreHorizontal,
   Pencil,
   Plus,
   RotateCcw,
@@ -26,6 +27,11 @@ import {
   Checkbox,
   Dialog,
   DialogContent,
+  Dropdown,
+  DropdownContent,
+  DropdownItem,
+  DropdownSeparator,
+  DropdownTrigger,
   EmptyState,
   ErrorState,
   FormField,
@@ -46,6 +52,7 @@ import { useCurrentUser } from '@/features/auth/useAuth'
 import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
 import { formatDateTime } from '@/lib/time/format'
+import { useIsCompactViewport } from '@/lib/ui/useIsCompactViewport'
 import { adminApi } from './api'
 import type { AdminExam, ExamStatus } from './api'
 
@@ -79,6 +86,7 @@ export function ExamsPage() {
   const { notify } = useToast()
   const { data: user } = useCurrentUser()
   const timezone = user?.display_timezone ?? 'UTC'
+  const isCompact = useIsCompactViewport()
 
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -249,135 +257,269 @@ export function ExamsPage() {
       ) : (
         <Card>
           <CardBody className="p-0">
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Examination</TableHeaderCell>
-                  <TableHeaderCell>Status</TableHeaderCell>
-                  <TableHeaderCell>Timing &amp; Marks</TableHeaderCell>
-                  <TableHeaderCell>Attempts</TableHeaderCell>
-                  <TableHeaderCell className="text-right">Actions</TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
+            {isCompact ? (
+              <ul className="divide-y divide-border">
                 {examsQuery.data.items.map((exam) => {
                   const version = exam.current_version
                   return (
-                    <TableRow key={exam.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-ink">{version?.title ?? exam.slug}</span>
-                          {version && (
-                            <span className="font-mono text-xs rounded bg-surface-subtle px-1.5 py-0.5 text-ink-muted">
-                              v{version.version_number}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-ink-muted mt-0.5 font-mono">
-                          Policy: {version?.result_release_policy ?? 'immediate'} · Max attempts: {exam.max_attempts}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col items-start gap-1">
-                          <Badge tone={examStatusTone(exam.status)}>{exam.status}</Badge>
-                          <span className="text-xs text-ink-muted">{exam.availability_state.replace('_', ' ')}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1.5 text-xs text-ink font-mono">
-                          <Clock className="h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />
-                          <span>{version?.duration_minutes ?? 0}m</span>
-                          <span>·</span>
-                          <span>
-                            {version?.total_marks ?? '0'} pts (pass {version?.pass_marks ?? '0'})
-                          </span>
-                        </div>
-                        {(exam.available_from || exam.available_until) && (
-                          <p className="text-xs text-ink-muted mt-0.5">
-                            {exam.available_from ? formatDateTime(exam.available_from, timezone) : 'Open now'} →{' '}
-                            {exam.available_until ? formatDateTime(exam.available_until, timezone) : 'No end date'}
+                    <li key={exam.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium text-ink">{version?.title ?? exam.slug}</span>
+                            {version && (
+                              <span className="font-mono text-xs rounded bg-surface-subtle px-1.5 py-0.5 text-ink-muted">
+                                v{version.version_number}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-ink-muted mt-0.5 font-mono">
+                            {version?.duration_minutes ?? 0}m · {version?.total_marks ?? '0'} pts · {exam.attempts_count ?? 0} attempts
                           </p>
-                        )}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs tabular-nums">{exam.attempts_count ?? 0}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1">
-                          {exam.status !== 'archived' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => navigate(`/admin/exams/${exam.id}/builder`)}
-                            >
-                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                              Builder
-                            </Button>
-                          )}
-                          <Button variant="ghost" size="sm" onClick={() => openOperationalModal(exam)}>
-                            <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Schedule
-                          </Button>
-                          <Button variant="ghost" size="sm" onClick={() => setHistoryExamId(exam.id)}>
-                            <History className="h-3.5 w-3.5" aria-hidden="true" />
-                            Versions
-                          </Button>
+                        </div>
+                        <Badge tone={examStatusTone(exam.status)} className="shrink-0">
+                          {exam.status}
+                        </Badge>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {exam.status === 'draft' ? (
                           <Button
-                            variant="ghost"
+                            variant="primary"
+                            size="sm"
+                            loading={lifecycleMutation.isPending}
+                            onClick={() => lifecycleMutation.mutate({ exam, action: 'publish' })}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Publish
+                          </Button>
+                        ) : exam.status !== 'archived' ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => navigate(`/admin/exams/${exam.id}/builder`)}
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            Builder
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="secondary"
                             size="sm"
                             onClick={() => navigate(`/admin/exams/${exam.id}/analytics`)}
                           >
                             <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                             Analytics
                           </Button>
-                          {exam.status === 'draft' && (
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              loading={lifecycleMutation.isPending}
-                              onClick={() => lifecycleMutation.mutate({ exam, action: 'publish' })}
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              Publish
+                        )}
+                        <Dropdown>
+                          <DropdownTrigger asChild>
+                            <Button variant="ghost" size="sm" aria-label={`More actions for ${version?.title ?? exam.slug}`}>
+                              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                              Actions
                             </Button>
-                          )}
-                          {exam.status === 'published' && (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              loading={lifecycleMutation.isPending}
-                              onClick={() => lifecycleMutation.mutate({ exam, action: 'close' })}
-                            >
-                              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                              Close
-                            </Button>
-                          )}
-                          {exam.status === 'closed' && (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              loading={lifecycleMutation.isPending}
-                              onClick={() => lifecycleMutation.mutate({ exam, action: 'reopen' })}
-                            >
-                              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                              Reopen
-                            </Button>
-                          )}
-                          {(exam.status === 'draft' || exam.status === 'closed') && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => lifecycleMutation.mutate({ exam, action: 'archive' })}
-                            >
-                              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                              Archive
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
+                          </DropdownTrigger>
+                          <DropdownContent>
+                            {exam.status !== 'archived' && (
+                              <DropdownItem onSelect={() => navigate(`/admin/exams/${exam.id}/builder`)}>
+                                <Pencil className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                Open Builder
+                              </DropdownItem>
+                            )}
+                            <DropdownItem onSelect={() => openOperationalModal(exam)}>
+                              <Settings2 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                              Schedule &amp; Rules
+                            </DropdownItem>
+                            <DropdownItem onSelect={() => setHistoryExamId(exam.id)}>
+                              <History className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                              Version History
+                            </DropdownItem>
+                            <DropdownItem onSelect={() => navigate(`/admin/exams/${exam.id}/analytics`)}>
+                              <BarChart3 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                              Item Analytics
+                            </DropdownItem>
+                            {exam.status === 'published' && (
+                              <>
+                                <DropdownSeparator />
+                                <DropdownItem onSelect={() => lifecycleMutation.mutate({ exam, action: 'close' })}>
+                                  <Lock className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                  Close Examination
+                                </DropdownItem>
+                              </>
+                            )}
+                            {exam.status === 'closed' && (
+                              <>
+                                <DropdownSeparator />
+                                <DropdownItem onSelect={() => lifecycleMutation.mutate({ exam, action: 'reopen' })}>
+                                  <RotateCcw className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                  Reopen Examination
+                                </DropdownItem>
+                              </>
+                            )}
+                            {(exam.status === 'draft' || exam.status === 'closed') && (
+                              <DropdownItem
+                                danger
+                                onSelect={() => lifecycleMutation.mutate({ exam, action: 'archive' })}
+                              >
+                                <Archive className="h-4 w-4" aria-hidden="true" />
+                                Archive
+                              </DropdownItem>
+                            )}
+                          </DropdownContent>
+                        </Dropdown>
+                      </div>
+                    </li>
                   )
                 })}
-              </TableBody>
-            </Table>
+              </ul>
+            ) : (
+              <Table className="table-fixed">
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell className="w-[34%]">Examination</TableHeaderCell>
+                    <TableHeaderCell className="w-[14%]">Status</TableHeaderCell>
+                    <TableHeaderCell className="w-[26%]">Timing &amp; Marks</TableHeaderCell>
+                    <TableHeaderCell className="w-[9%]">Attempts</TableHeaderCell>
+                    <TableHeaderCell className="w-[17%] text-right">Actions</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {examsQuery.data.items.map((exam) => {
+                    const version = exam.current_version
+                    return (
+                      <TableRow key={exam.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-medium text-ink truncate">{version?.title ?? exam.slug}</span>
+                            {version && (
+                              <span className="font-mono text-xs rounded bg-surface-subtle px-1.5 py-0.5 text-ink-muted shrink-0">
+                                v{version.version_number}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-ink-muted mt-0.5 font-mono truncate">
+                            Policy: {version?.result_release_policy ?? 'immediate'} · Max {exam.max_attempts}
+                          </p>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col items-start gap-1">
+                            <Badge tone={examStatusTone(exam.status)}>{exam.status}</Badge>
+                            <span className="text-xs text-ink-muted truncate max-w-full">
+                              {exam.availability_state.replace('_', ' ')}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5 text-xs text-ink font-mono truncate">
+                            <Clock className="h-3.5 w-3.5 text-ink-subtle shrink-0" aria-hidden="true" />
+                            <span>{version?.duration_minutes ?? 0}m</span>
+                            <span>·</span>
+                            <span className="truncate">
+                              {version?.total_marks ?? '0'} pts (pass {version?.pass_marks ?? '0'})
+                            </span>
+                          </div>
+                          {(exam.available_from || exam.available_until) && (
+                            <p className="text-xs text-ink-muted mt-0.5 truncate">
+                              {exam.available_from ? formatDateTime(exam.available_from, timezone) : 'Open now'} →{' '}
+                              {exam.available_until ? formatDateTime(exam.available_until, timezone) : 'No end date'}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs tabular-nums whitespace-nowrap">
+                          {exam.attempts_count ?? 0}
+                        </TableCell>
+                        <TableCell className="text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1">
+                            {exam.status === 'draft' ? (
+                              <Button
+                                variant="primary"
+                                size="sm"
+                                loading={lifecycleMutation.isPending}
+                                onClick={() => lifecycleMutation.mutate({ exam, action: 'publish' })}
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                Publish
+                              </Button>
+                            ) : exam.status !== 'archived' ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => navigate(`/admin/exams/${exam.id}/builder`)}
+                              >
+                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                Builder
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => navigate(`/admin/exams/${exam.id}/analytics`)}
+                              >
+                                <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                                Analytics
+                              </Button>
+                            )}
+                            <Dropdown>
+                              <DropdownTrigger asChild>
+                                <Button variant="ghost" size="sm" aria-label={`More actions for ${version?.title ?? exam.slug}`}>
+                                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                </Button>
+                              </DropdownTrigger>
+                              <DropdownContent>
+                                {exam.status !== 'archived' && (
+                                  <DropdownItem onSelect={() => navigate(`/admin/exams/${exam.id}/builder`)}>
+                                    <Pencil className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                    Open Builder
+                                  </DropdownItem>
+                                )}
+                                <DropdownItem onSelect={() => openOperationalModal(exam)}>
+                                  <Settings2 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                  Schedule &amp; Rules
+                                </DropdownItem>
+                                <DropdownItem onSelect={() => setHistoryExamId(exam.id)}>
+                                  <History className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                  Version History
+                                </DropdownItem>
+                                <DropdownItem onSelect={() => navigate(`/admin/exams/${exam.id}/analytics`)}>
+                                  <BarChart3 className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                  Item Analytics
+                                </DropdownItem>
+                                {exam.status === 'published' && (
+                                  <>
+                                    <DropdownSeparator />
+                                    <DropdownItem onSelect={() => lifecycleMutation.mutate({ exam, action: 'close' })}>
+                                      <Lock className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                      Close Examination
+                                    </DropdownItem>
+                                  </>
+                                )}
+                                {exam.status === 'closed' && (
+                                  <>
+                                    <DropdownSeparator />
+                                    <DropdownItem onSelect={() => lifecycleMutation.mutate({ exam, action: 'reopen' })}>
+                                      <RotateCcw className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                                      Reopen Examination
+                                    </DropdownItem>
+                                  </>
+                                )}
+                                {(exam.status === 'draft' || exam.status === 'closed') && (
+                                  <DropdownItem
+                                    danger
+                                    onSelect={() => lifecycleMutation.mutate({ exam, action: 'archive' })}
+                                  >
+                                    <Archive className="h-4 w-4" aria-hidden="true" />
+                                    Archive
+                                  </DropdownItem>
+                                )}
+                              </DropdownContent>
+                            </Dropdown>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            )}
             <div className="p-4 border-t border-border">
               <Pagination
                 page={examsQuery.data.pagination.current_page}

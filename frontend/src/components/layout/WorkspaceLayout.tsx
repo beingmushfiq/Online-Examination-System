@@ -136,7 +136,7 @@ export function WorkspaceLayout({
     bottomPrimaryItems.length + (hasOverflow ? 1 : 0) <= 4 ? 'grid-cols-4' : 'grid-cols-5'
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col lg:flex-row overflow-x-clip">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={cn(
@@ -440,7 +440,7 @@ export function WorkspaceLayout({
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-8 pt-6 pb-24 sm:pt-8 lg:pb-10 max-w-6xl w-full mx-auto min-w-0">
+        <main className="flex-1 px-4 sm:px-6 xl:px-8 pt-6 pb-24 sm:pt-8 lg:pb-10 max-w-7xl w-full mx-auto min-w-0">
           <motion.div
             key={location.pathname}
             initial={reducedMotion ? false : { opacity: 0, y: 6 }}
