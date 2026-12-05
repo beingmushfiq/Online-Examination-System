@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Phase 8 — Production Deployment Templates & Academic Submission Package
+- Added full Ubuntu 24.04 VPS deployment blueprints under `deploy/`: TLS Nginx virtual hosts (`app.example.com`, `api.example.com`), PHP-FPM 8.5 pool (`oes-fpm.conf`), Supervisor queue worker config (`oes-worker.conf`), Cron scheduler & nightly backup schedule (`oes-scheduler`), `.env.production.example`, atomic `deploy-vps.sh`, and manual `workflow_dispatch` SSH workflow (`.github/workflows/deploy.yml`).
+- Updated `docs/operations/deployment-runbook.md`, `docs/defect-register.md`, and `docs/requirements-traceability.md` to final verified state.
+- Authored `docs/viva-preparation.md` (42 Q&A, 2-minute intro, 5-minute presentation outline, live demo script) and 7-chapter `docs/academic-project-report.md`, compiled into `docs/academic/Academic_Project_Report.pdf` and `docs/academic/Academic_Project_Report.docx`.
+
 ### Phase 7 — Dark Theme, Accessibility, Performance & Security Hardening
 - Implemented CSP-safe light-first editorial Dark Theme (`ThemeProvider`, `ThemeToggle`, `applyStoredTheme()` before React hydration, `oes-theme` `localStorage` persistence) across Public/Auth, Student Portal, Exam Runner, and Admin Studio.
 - Added semantic dark-mode foreground tokens (`--oes-accent-fg`, `--oes-danger-fg`, and `text-surface` inverse brand marks) achieving WCAG 2.2 AA contrast across buttons, active navigator tiles, checkboxes, and tooltips.

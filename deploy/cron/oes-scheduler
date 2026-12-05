@@ -1,0 +1,5 @@
+# Laravel minute scheduler (overdue attempt reconciliation & scheduled result release)
+* * * * * www-data php /var/www/oes/backend/artisan schedule:run >> /var/www/oes/backend/storage/logs/scheduler.log 2>&1
+
+# Daily encrypted-ready MySQL backup at 02:15 UTC
+15 2 * * * root DB_HOST=127.0.0.1 DB_NAME=oes_prod DB_USER=oes_backup BACKUP_DIR=/var/backups/oes VERIFY_RESTORE=false /var/www/oes/deploy/scripts/backup-mysql.sh >> /var/log/oes-backup.log 2>&1

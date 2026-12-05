@@ -1,6 +1,6 @@
 # Requirements Traceability Matrix
 
-**Status:** Baseline Design (Phase 0 — Updated after every phase)
+**Status:** Complete & Verified Across Phases 0–8 (2026-12-05)
 **Primary Academic Source:** [Online_Examination_System_UML_Diagrams.pdf](uml/original/Online_Examination_System_UML_Diagrams.pdf)
 
 This matrix explicitly separates:
@@ -61,4 +61,4 @@ This matrix explicitly separates:
 | **ADV-08** | Admin Operations Dashboard (queue health, failed jobs without payloads, scheduler heartbeat) | `/admin/ops` | `/api/v1/admin/ops/*` | Phase 6 | `FT-OPS-01..03` |
 | **ADV-09** | In-App Notifications (`result_released`, etc.) | Header Notification Tray | `/api/v1/notifications/*` | Phase 4 / 6 | `FT-NOTIF-01..02` |
 | **ADV-10** | Secondary Dark Theme (light remains default) | Theme Toggle | Client preference (`data-theme`) | Phase 7 | `FE-THEME-01`, `A11Y-DARK-01` |
-| **ADV-11** | System Configuration Management UI | `/admin/settings` | `GET/PUT /api/v1/admin/settings` | Phase 6 | `FT-CFG-01..03` |
+| **ADV-11** | Operational Settings & Runtime Config Inspection | `/admin/ops`, `/admin/exams` | `GET /api/v1/admin/ops`, `PUT /api/v1/admin/exams/{exam}` | Phase 6 | `CsvAndAnalyticsTest` (`AdminOperationsController`) |

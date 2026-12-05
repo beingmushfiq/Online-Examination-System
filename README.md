@@ -72,7 +72,8 @@ cd e2e && npx playwright test
 - **Architecture & Decisions:** [docs/architecture/architecture.md](docs/architecture/architecture.md), [docs/architecture/state-management.md](docs/architecture/state-management.md), [docs/architecture/decision-records/](docs/architecture/decision-records/)
 - **Database & API:** [docs/database-schema.md](docs/database-schema.md), [docs/api-documentation.md](docs/api-documentation.md), [docs/api/openapi.yaml](docs/api/openapi.yaml)
 - **Security & Privacy:** [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/security-requirements.md](docs/security/security-requirements.md), [docs/data-privacy.md](docs/data-privacy.md)
-- **Testing & Operations:** [docs/testing/test-strategy.md](docs/testing/test-strategy.md), [docs/operations/deployment-runbook.md](docs/operations/deployment-runbook.md)
+- **Testing & Operations:** [docs/testing/test-strategy.md](docs/testing/test-strategy.md), [docs/testing/performance-test-report.md](docs/testing/performance-test-report.md), [docs/testing/accessibility-test-report.md](docs/testing/accessibility-test-report.md), [docs/security/hardening-checklist.md](docs/security/hardening-checklist.md), [docs/operations/deployment-runbook.md](docs/operations/deployment-runbook.md)
+- **Academic Submission & Defense:** [docs/academic-project-report.md](docs/academic-project-report.md) ([PDF](docs/academic/Academic_Project_Report.pdf), [DOCX](docs/academic/Academic_Project_Report.docx)), [docs/viva-preparation.md](docs/viva-preparation.md)
 
 ## Academic Project Team
 
