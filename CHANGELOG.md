@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Phase 5 — Exam Engine Hardening
+- Added `attemptQueue.ts` with tab-scoped `sessionStorage` offline pending-answer queueing (preserving earliest unsynced `baseRevision`) and `BroadcastChannel` multi-tab coordination.
+- Hardened `StudentAttemptRunnerPage` with `online`/`offline` listeners, automatic sequential queue flush on reconnect, manual `Sync now` trigger, instant peer-tab takeover locking via `BroadcastChannel`, and `submitInFlightRef` double-click/duplicate-submit guard.
+- Added `ExamResilienceTest.php` (duplicate HTTP submit idempotency & `attempts:reconcile-overdue`), `AttemptResilience.test.tsx`, and `resilience.spec.ts` (`E2E-009` timer expiry auto-submission, offline queue + reconnect recovery, multi-tab takeover).
+
 ### Phase 4 — Student Portal
 - Added `ResultReleasedNotification` (database channel) triggered on manual and due result release, plus `StudentNotificationController` (`/api/v1/student/notifications`, mark read, mark all read) and updated `docs/api/openapi.yaml`.
 - Built Student Portal views: real database `StudentDashboardPage` (summary metrics, active attempt resume banner, open/upcoming exams, recent results), searchable `StudentExamsPage` catalogue, pre-exam `StudentExamDetailPage` briefing & confirmation, distraction-free timed `StudentAttemptRunnerPage` (server-synced countdown, question palette, flagging, per-tab lease recovery, `base_revision` optimistic persistence, submission modal), `StudentResultsPage`, `StudentResultDetailPage` (visibility & answer-key policy enforcement), and `StudentNotificationsPage`.

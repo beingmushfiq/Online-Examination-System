@@ -50,3 +50,13 @@
 | **Frontend Vitest + RTL + MSW** | `npm run test -- --run` | jsdom | **PASS** | **7 files, 23 tests passed, 0 failed** (including `StudentPortal.test.tsx`: dashboard metrics, active runner lease + `base_revision` persistence + submission, strict visibility transcript checks) |
 | **Frontend Production Build** | `npm run build` | Vite 8.4.1 | **PASS** | Route-split Student & Admin Studio chunks built cleanly |
 | **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **9 passed, 0 failed** (`E2E-001`..`E2E-008`, `E2E-010`..`E2E-014`, Auth Guard + 14 `axe-core` WCAG 2.2 AA scans including `/student`, `/student/exams`, `/student/attempts/:id`, `/student/results`, `/student/notifications`) |
+
+## Phase 5 — Exam Engine Hardening Verification (2026-12-05)
+
+| Layer | Command | Environment | Result | Details |
+|---|---|---|---|---|
+| **Backend Pest Suite** | `php artisan test` | MySQL 8.0 (`oes_test`) + Redis (Predis) | **PASS** | **61 passed, 0 failed** (408 assertions, 11.34s) adding `ExamResilienceTest` (duplicate HTTP submit idempotency, `attempts:reconcile-overdue`) |
+| **Backend Formatting & Static Analysis** | `.\vendor\bin\pint --test` & `.\vendor\bin\phpstan analyse --memory-limit=512M` | PHP 8.5.5 / Larastan L6 | **PASS** | 0 formatting issues, 130/130 files clean |
+| **Frontend Lint & Typecheck** | `npm run lint` & `npm run typecheck` | ESLint flat + `jsx-a11y` + TS 5.9.3 | **PASS** | 0 errors, 0 warnings |
+| **Frontend Vitest + RTL + MSW** | `npm run test -- --run` | jsdom | **PASS** | **8 files, 26 tests passed, 0 failed** adding `AttemptResilience.test.tsx` (offline queue + reconnect sync, `BroadcastChannel` takeover lock, double-click submit guard) |
+| **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **10 passed, 0 failed** adding `resilience.spec.ts` (`E2E-009` natural timer expiry auto-submit, offline queue/reconnect persistence, multi-tab takeover) |

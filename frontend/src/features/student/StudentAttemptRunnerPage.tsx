@@ -7,8 +7,10 @@ import {
   Clock,
   Eraser,
   Flag,
+  RefreshCw,
   Send,
   ShieldAlert,
+  WifiOff,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -29,8 +31,17 @@ import { ApiError } from '@/lib/api/error'
 import { formatCountdown } from '@/lib/time/format'
 import { studentApi } from './api'
 import type { StudentAttempt, StudentAttemptQuestion } from './api'
+import {
+  clearPendingQueue,
+  createTabId,
+  openAttemptChannel,
+  readPendingQueue,
+  removePendingAnswer,
+  upsertPendingAnswer,
+} from './attemptQueue'
+import type { AttemptChannelHandle, ChoiceLetter, PendingAnswerMap } from './attemptQueue'
 
-type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'queued' | 'syncing' | 'error'
 
 function leaseStorageKey(attemptId: string): string {
   return `oes_lease_${attemptId}`
@@ -78,8 +89,20 @@ export function StudentAttemptRunnerPage() {
 
   const [serverOffsetMs, setServerOffsetMs] = useState(0)
   const [remainingSeconds, setRemainingSeconds] = useState(0)
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine))
+  const [pendingQueue, setPendingQueue] = useState<PendingAnswerMap>(() => readPendingQueue(attemptId))
 
+  const tabIdRef = useRef<string>(createTabId())
+  const channelRef = useRef<AttemptChannelHandle | null>(null)
   const autoSubmittedRef = useRef(false)
+  const submitInFlightRef = useRef(false)
+  const flushInFlightRef = useRef(false)
+  const leaseTokenRef = useRef(leaseToken)
+  leaseTokenRef.current = leaseToken
+  const leaseConflictRef = useRef(leaseConflict)
+  leaseConflictRef.current = leaseConflict
+  const pendingQueueRef = useRef(pendingQueue)
+  pendingQueueRef.current = pendingQueue
   const questionsRef = useRef(questions)
   questionsRef.current = questions
 
@@ -91,14 +114,21 @@ export function StudentAttemptRunnerPage() {
       const { attempt: loaded, serverTime } = await studentApi.getAttempt(attemptId)
 
       if (loaded.status !== 'in_progress' && loaded.result_id) {
+        clearPendingQueue(attemptId)
         navigate(`/student/results/${loaded.result_id}`, { replace: true })
         return
       }
 
       const offset = new Date(serverTime).getTime() - Date.now()
+      const queued = readPendingQueue(attemptId)
       setServerOffsetMs(offset)
       setAttempt(loaded)
-      setQuestions(loaded.questions)
+      setQuestions(
+        loaded.questions.map((q) =>
+          queued[q.id] ? { ...q, selected_option: queued[q.id]!.selectedOption } : q,
+        ),
+      )
+      setPendingQueue(queued)
       setRemainingSeconds(
         Math.max(0, Math.floor((new Date(loaded.expires_at).getTime() - (Date.now() + offset)) / 1000)),
       )
@@ -109,6 +139,7 @@ export function StudentAttemptRunnerPage() {
           writeStoredLease(attemptId, lease.lease_token)
           setLeaseToken(lease.lease_token)
           setLeaseConflict(false)
+          channelRef.current?.announceActive()
         } catch (err: unknown) {
           if (err instanceof ApiError && (err.code === 'LEASE_HELD' || err.code === 'LEASE_LOST')) {
             setLeaseConflict(true)
@@ -126,6 +157,7 @@ export function StudentAttemptRunnerPage() {
                 writeStoredLease(attemptId, fresh.lease_token)
                 setLeaseToken(fresh.lease_token)
                 setLeaseConflict(false)
+                channelRef.current?.announceActive()
               } catch {
                 writeStoredLease(attemptId, null)
                 setLeaseToken(null)
@@ -142,6 +174,96 @@ export function StudentAttemptRunnerPage() {
     }
   }, [attemptId, navigate])
 
+  const flushPendingQueue = useCallback(async (): Promise<boolean> => {
+    if (!attemptId || flushInFlightRef.current || leaseConflictRef.current) return false
+    const entries = Object.values(pendingQueueRef.current)
+    if (entries.length === 0) return true
+
+    flushInFlightRef.current = true
+    setSaveStatus('syncing')
+    let allSynced = true
+
+    try {
+      for (const entry of entries) {
+        try {
+          const saved = await studentApi.saveAnswer(
+            attemptId,
+            entry.questionId,
+            { selected_option: entry.selectedOption, base_revision: entry.baseRevision },
+            leaseTokenRef.current,
+          )
+          const remaining = removePendingAnswer(attemptId, entry.questionId)
+          setPendingQueue(remaining)
+          pendingQueueRef.current = remaining
+          setQuestions((prev) =>
+            prev.map((q) =>
+              q.id === entry.questionId
+                ? {
+                    ...q,
+                    selected_option: saved.selected_option,
+                    revision: saved.revision,
+                    answered_at: saved.answered_at,
+                  }
+                : q,
+            ),
+          )
+        } catch (err: unknown) {
+          allSynced = false
+          if (err instanceof ApiError && (err.code === 'LEASE_HELD' || err.code === 'LEASE_LOST')) {
+            setLeaseConflict(true)
+            break
+          }
+          if (err instanceof ApiError && err.code === 'ANSWER_CONFLICT') {
+            const remaining = removePendingAnswer(attemptId, entry.questionId)
+            setPendingQueue(remaining)
+            pendingQueueRef.current = remaining
+            await hydrateAttempt(false)
+          } else {
+            setSaveStatus('queued')
+            break
+          }
+        }
+      }
+
+      if (allSynced && Object.keys(pendingQueueRef.current).length === 0) {
+        setSaveStatus('saved')
+      }
+      return allSynced
+    } finally {
+      flushInFlightRef.current = false
+    }
+  }, [attemptId, hydrateAttempt])
+
+  useEffect(() => {
+    if (!attemptId) return
+    const handle = openAttemptChannel(attemptId, tabIdRef.current, () => {
+      writeStoredLease(attemptId, null)
+      setLeaseToken(null)
+      setLeaseConflict(true)
+    })
+    channelRef.current = handle
+    return () => {
+      handle.close()
+      channelRef.current = null
+    }
+  }, [attemptId])
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true)
+      void flushPendingQueue()
+    }
+    const onOffline = () => {
+      setIsOnline(false)
+    }
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [flushPendingQueue])
+
   useEffect(() => {
     if (!attemptId) return
     const stored = readStoredLease(attemptId)
@@ -150,11 +272,16 @@ export function StudentAttemptRunnerPage() {
 
   const finalizeAndRedirect = useCallback(
     async (trigger: 'manual' | 'client_timer') => {
-      if (!attemptId || submitting) return
+      if (!attemptId || submitInFlightRef.current) return
+      submitInFlightRef.current = true
       setSubmitting(true)
       try {
-        const res = await studentApi.submitAttempt(attemptId, trigger, leaseToken)
+        if (Object.keys(pendingQueueRef.current).length > 0 && navigator.onLine) {
+          await flushPendingQueue()
+        }
+        const res = await studentApi.submitAttempt(attemptId, trigger, leaseTokenRef.current)
         writeStoredLease(attemptId, null)
+        clearPendingQueue(attemptId)
         await queryClient.invalidateQueries({ queryKey: ['student'] })
         notify({
           title: trigger === 'client_timer' ? 'Time expired — examination submitted' : 'Examination submitted',
@@ -172,11 +299,12 @@ export function StudentAttemptRunnerPage() {
           autoSubmittedRef.current = false
         }
       } finally {
+        submitInFlightRef.current = false
         setSubmitting(false)
         setSubmitModalOpen(false)
       }
     },
-    [attemptId, submitting, leaseToken, queryClient, notify, navigate],
+    [attemptId, flushPendingQueue, queryClient, notify, navigate],
   )
 
   useEffect(() => {
@@ -210,7 +338,7 @@ export function StudentAttemptRunnerPage() {
     return () => window.clearInterval(heartbeat)
   }, [attemptId, leaseToken, leaseConflict])
 
-  const handleSelectOption = async (questionId: string, option: 'A' | 'B' | 'C' | 'D' | null) => {
+  const handleSelectOption = async (questionId: string, option: ChoiceLetter | null) => {
     if (!attemptId || leaseConflict) return
     const target = questionsRef.current.find((q) => q.id === questionId)
     if (!target) return
@@ -221,6 +349,19 @@ export function StudentAttemptRunnerPage() {
     setQuestions((prev) =>
       prev.map((q) => (q.id === questionId ? { ...q, selected_option: option } : q)),
     )
+
+    if (!navigator.onLine) {
+      const nextQueue = upsertPendingAnswer(attemptId, {
+        questionId,
+        selectedOption: option,
+        baseRevision,
+        queuedAt: new Date().toISOString(),
+      })
+      setPendingQueue(nextQueue)
+      setSaveStatus('queued')
+      return
+    }
+
     setSaveStatus('saving')
 
     try {
@@ -230,6 +371,8 @@ export function StudentAttemptRunnerPage() {
         { selected_option: option, base_revision: baseRevision },
         leaseToken,
       )
+      const remaining = removePendingAnswer(attemptId, questionId)
+      setPendingQueue(remaining)
       setQuestions((prev) =>
         prev.map((q) =>
           q.id === questionId
@@ -242,8 +385,20 @@ export function StudentAttemptRunnerPage() {
             : q,
         ),
       )
-      setSaveStatus('saved')
+      setSaveStatus(Object.keys(remaining).length > 0 ? 'queued' : 'saved')
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.kind === 'network') {
+        const nextQueue = upsertPendingAnswer(attemptId, {
+          questionId,
+          selectedOption: option,
+          baseRevision,
+          queuedAt: new Date().toISOString(),
+        })
+        setPendingQueue(nextQueue)
+        setSaveStatus('queued')
+        return
+      }
+
       setSaveStatus('error')
       setQuestions((prev) =>
         prev.map((q) => (q.id === questionId ? { ...q, selected_option: previousOption } : q)),
@@ -270,6 +425,7 @@ export function StudentAttemptRunnerPage() {
       writeStoredLease(attemptId, lease.lease_token)
       setLeaseToken(lease.lease_token)
       setLeaseConflict(false)
+      channelRef.current?.announceTakeover()
       await hydrateAttempt(false)
       notify({ title: 'Session control acquired', tone: 'success' })
     } catch (err: unknown) {
@@ -336,6 +492,8 @@ export function StudentAttemptRunnerPage() {
             <p className="text-xs text-ink-muted font-mono">
               Attempt #{attempt.attempt_number} · {answeredCount}/{questions.length} answered
               {saveStatus === 'saving' && ' · Saving…'}
+              {saveStatus === 'syncing' && ' · Syncing queued edits…'}
+              {saveStatus === 'queued' && ` · ${Object.keys(pendingQueue).length} queued offline`}
               {saveStatus === 'saved' && ' · Saved'}
               {saveStatus === 'error' && ' · Save error'}
             </p>
@@ -360,6 +518,32 @@ export function StudentAttemptRunnerPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {(!isOnline || Object.keys(pendingQueue).length > 0) && (
+          <Card className="border-warning bg-warning-soft">
+            <CardBody className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <WifiOff className="h-5 w-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-semibold text-ink">
+                    {!isOnline ? 'Connection interrupted — working offline' : 'Pending answers ready to sync'}
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    {Object.keys(pendingQueue).length > 0
+                      ? `${Object.keys(pendingQueue).length} answer change(s) queued locally and will sync automatically when online.`
+                      : 'Keep working normally; any responses you select will queue locally until your network returns.'}
+                  </p>
+                </div>
+              </div>
+              {isOnline && Object.keys(pendingQueue).length > 0 && (
+                <Button size="sm" variant="secondary" onClick={() => void flushPendingQueue()}>
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sync now
+                </Button>
+              )}
+            </CardBody>
+          </Card>
+        )}
+
         {leaseConflict && (
           <Card className="border-danger bg-danger-soft">
             <CardBody className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
