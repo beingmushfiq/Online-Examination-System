@@ -70,3 +70,17 @@
 | **Frontend Lint & Typecheck** | `npm run lint` & `npm run typecheck` | ESLint flat + `jsx-a11y` + TS 5.9.3 | **PASS** | 0 errors, 0 warnings |
 | **Frontend Vitest + RTL + MSW** | `npm run test -- --run` | jsdom | **PASS** | **9 files, 29 tests passed, 0 failed** adding `AdminAdvanced.test.tsx` (CSV Dry Run + Commit, psychometric analytics table, SudoModal ops sweep) |
 | **E2E + Accessibility** | `npx playwright test` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **10 passed, 0 failed** covering Phase 6 CSV import/export, Exam Item Analytics, Operations console + `axe-core` scan on `/admin/ops` |
+
+## Phase 7 — Dark Theme, Accessibility, Performance & Security Hardening (2026-12-05)
+
+| Layer | Command | Environment | Result | Details |
+|---|---|---|---|---|
+| **Backend Pest Suite** | `php artisan test` | MySQL 8.0 (`oes_test`) + Redis (Predis) | **PASS** | **64 passed, 0 failed** (448 assertions, 11.33s) |
+| **Backend Formatting & Static Analysis** | `.\vendor\bin\pint --test` & `.\vendor\bin\phpstan analyse --memory-limit=512M` | PHP 8.5.5 / Larastan L6 | **PASS** | 0 formatting issues, 133/133 files clean |
+| **Frontend Lint & Typecheck** | `npm run lint` & `npm run typecheck` | ESLint flat + `jsx-a11y` + TS 5.9.3 | **PASS** | 0 errors, 0 warnings |
+| **Frontend Vitest + RTL + MSW** | `npm run test -- --run` | jsdom | **PASS** | **10 files, 31 tests passed, 0 failed** adding `theme.test.tsx` (light-first default, toggle persistence, DOM theme attributes) |
+| **Frontend Production Build** | `npm run build` | Vite 8.4.1 | **PASS** | Built cleanly in 1.33s |
+| **E2E + Dark/Light WCAG 2.2 AA** | `npx playwright test --reporter=list` | Chromium + MySQL `oes_e2e` + Redis | **PASS** | **10 passed, 0 failed** (1.6m) verifying Light & Dark WCAG 2.2 AA (`0` critical/serious violations) across Public, Auth, Student Portal, and Admin Studio + Dark persistence reload |
+| **Concurrency & Idempotency Probe** | `bench-concurrency.mjs` (mirrors `load/exam-load-test.js`) | `php artisan serve --env=e2e` + MySQL 8.0 + Redis | **PASS** | 8 concurrent candidate flows (`88+` requests, `48` answer saves, `8` parallel double-submit race pairs) in `7401.4ms` with `0` errors and `0` duplicate results (`k6` suite authored for staging multi-worker run) |
+| **MySQL Backup & Restore Drill** | `deploy/scripts/backup-mysql.ps1 -Database oes_dev -VerifyRestore` | MySQL 8.0.40 | **PASS** | `42.74 KB` dump (`SHA-256: cbf223...09b48c`) restored to temporary `oes_dev_restore_verify`, table counts verified (`users=3, exams=1, questions=6, exam_attempts=0, results=0`), temp DB dropped |
+| **Dependency & Spec Audits** | `composer validate --strict`, `composer audit`, `npm audit --audit-level=high` (`frontend`, `e2e`), `@redocly/cli lint docs/api/openapi.yaml` | Local | **PASS** | `0` security advisories, `0` high/critical npm vulns, OpenAPI validated in `63ms` (`0` errors) |

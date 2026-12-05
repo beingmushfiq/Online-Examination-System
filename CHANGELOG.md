@@ -5,6 +5,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Phase 7 — Dark Theme, Accessibility, Performance & Security Hardening
+- Implemented CSP-safe light-first editorial Dark Theme (`ThemeProvider`, `ThemeToggle`, `applyStoredTheme()` before React hydration, `oes-theme` `localStorage` persistence) across Public/Auth, Student Portal, Exam Runner, and Admin Studio.
+- Added semantic dark-mode foreground tokens (`--oes-accent-fg`, `--oes-danger-fg`, and `text-surface` inverse brand marks) achieving WCAG 2.2 AA contrast across buttons, active navigator tiles, checkboxes, and tooltips.
+- Guarded `AuthController::register` with `$request->hasSession()` so non-stateful requests do not trigger unhandled session store exceptions.
+- Added `k6` load test suite (`load/exam-load-test.js`, `load/README.md`) and MySQL consistent backup + non-destructive restore verification scripts (`deploy/scripts/backup-mysql.ps1`, `deploy/scripts/backup-mysql.sh`).
+- Expanded Vitest (`theme.test.tsx`) and Playwright `@axe-core/playwright` Light & Dark WCAG 2.2 AA scans, executed a real MySQL backup/restore drill (`oes_dev`), and documented results in `docs/testing/performance-test-report.md` and `docs/security/hardening-checklist.md`.
+
 ### Phase 6 — Advanced Features
 - Added `CsvSanitizer` (OWASP CSV formula injection neutralization across `=`, `+`, `-`, `@`, `\t`, `\r` prefixes) and `QuestionCsvService` supporting 500-row dry-run validation, duplicate detection, atomic imports, and formula-safe exports.
 - Added `/api/v1/admin/questions/import`, `/api/v1/admin/questions/export`, `/api/v1/admin/results/export`, enriched `GET /api/v1/admin/reports/exams/{exam}` with per-question facility rates, distractor distributions, and top/bottom cohort discrimination indices, plus `AdminOperationsController` (`/api/v1/admin/ops`, sudo-gated `reconcile-overdue` and `release-due-results`).

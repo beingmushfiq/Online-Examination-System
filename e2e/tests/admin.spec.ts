@@ -54,6 +54,7 @@ test.describe('Phase 3 Admin Studio & Historical Consistency Workflows', () => {
     page,
     browser,
   }) => {
+    test.setTimeout(90_000)
     const uniqueSuffix = Date.now()
     const categoryName = `Algorithms ${uniqueSuffix}`
     const originalPrompt = `What is the worst-case time complexity of binary search (${uniqueSuffix})?`
@@ -244,7 +245,7 @@ test.describe('Phase 3 Admin Studio & Historical Consistency Workflows', () => {
     await page.getByRole('button', { name: 'Run Sweep' }).click()
     await expect(page.getByText(/Reconciled \d+ overdue attempt/i).first()).toBeVisible()
 
-    // Check Students & Admins + Audit Logs + Operations render cleanly with zero critical a11y issues
+    // Check Students & Admins + Audit Logs + Operations render cleanly with zero critical a11y issues (Light & Dark)
     for (const route of ['/admin', '/admin/questions', '/admin/exams', '/admin/results', '/admin/users', '/admin/audit-logs', '/admin/ops']) {
       await page.goto(route)
       await page.waitForLoadState('networkidle')
@@ -253,6 +254,19 @@ test.describe('Phase 3 Admin Studio & Historical Consistency Workflows', () => {
         .analyze()
       const blocking = a11y.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
       expect(blocking, `A11y violations on ${route}: ${JSON.stringify(blocking)}`).toEqual([])
+    }
+
+    // Switch Admin Studio to Dark Theme and verify WCAG 2.2 AA across high-density views
+    await page.getByRole('button', { name: /switch to dark theme/i }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    for (const route of ['/admin', '/admin/questions', '/admin/ops']) {
+      await page.goto(route)
+      await page.waitForLoadState('networkidle')
+      const darkA11y = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      const darkBlocking = darkA11y.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
+      expect(darkBlocking, `Dark A11y violations on ${route}: ${JSON.stringify(darkBlocking)}`).toEqual([])
     }
   })
 })

@@ -88,7 +88,7 @@ test.describe('Phase 4 Student Portal & Examination Workflows', () => {
     await page.locator('.rounded-lg', { hasText: examTitle }).first().getByRole('link', { name: /Instructions & Start/i }).click()
     await expect(page.getByText('You have used all permitted attempts for this examination.')).toBeVisible()
 
-    // axe-core WCAG 2.2 AA scans on Student Portal screens
+    // axe-core WCAG 2.2 AA scans on Student Portal screens (Light & Dark)
     for (const route of ['/student', '/student/exams', '/student/results', '/student/notifications']) {
       await page.goto(route)
       await page.waitForLoadState('networkidle')
@@ -97,6 +97,19 @@ test.describe('Phase 4 Student Portal & Examination Workflows', () => {
         .analyze()
       const blocking = a11y.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
       expect(blocking, `A11y violations on ${route}: ${JSON.stringify(blocking)}`).toEqual([])
+    }
+
+    // Switch Student Portal to Dark Theme and verify WCAG 2.2 AA contrast on core views
+    await page.getByRole('button', { name: /switch to dark theme/i }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    for (const route of ['/student', '/student/exams', '/student/results']) {
+      await page.goto(route)
+      await page.waitForLoadState('networkidle')
+      const darkA11y = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      const darkBlocking = darkA11y.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
+      expect(darkBlocking, `Dark A11y violations on ${route}: ${JSON.stringify(darkBlocking)}`).toEqual([])
     }
   })
 })

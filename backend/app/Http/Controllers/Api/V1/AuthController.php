@@ -47,7 +47,9 @@ final class AuthController
         $user->save();
 
         Auth::guard('web')->login($user);
-        $request->session()->regenerate();
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
 
         $this->auditLogger->record(
             AuditAction::AuthRegistered,

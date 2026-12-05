@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router'
 import { Badge, Button, Card, CardBody } from '@/components/ui'
 import { useCurrentUser } from '@/features/auth/useAuth'
+import { ThemeToggle } from '@/lib/theme/theme'
 
 const capabilities = [
   {
@@ -38,7 +39,7 @@ export function LandingPage() {
       <header className="border-b border-border bg-surface/90 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="h-8 w-8 rounded-md bg-ink text-white font-serif text-base flex items-center justify-center">
+            <span className="h-8 w-8 rounded-md bg-ink text-surface font-serif text-base flex items-center justify-center">
               O
             </span>
             <span className="font-semibold text-sm tracking-tight text-ink">
@@ -47,6 +48,7 @@ export function LandingPage() {
           </Link>
 
           <nav aria-label="Primary" className="flex items-center gap-2.5">
+            <ThemeToggle />
             {workspacePath ? (
               <Link to={workspacePath}>
                 <Button size="sm">

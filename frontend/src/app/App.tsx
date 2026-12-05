@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { RouterProvider } from 'react-router'
 import { ToastProvider, TooltipProvider } from '@/components/ui'
 import { createAppQueryClient } from '@/lib/query/client'
+import { ThemeProvider } from '@/lib/theme/theme'
 import { ErrorBoundary } from './ErrorBoundary'
 import { router } from './router'
 
@@ -12,15 +13,17 @@ export function App() {
 
   return (
     <ErrorBoundary>
-      <MotionConfig reducedMotion="user">
-        <QueryClientProvider client={queryClient}>
-          <TooltipProvider>
-            <ToastProvider>
-              <RouterProvider router={router} />
-            </ToastProvider>
-          </TooltipProvider>
-        </QueryClientProvider>
-      </MotionConfig>
+      <ThemeProvider>
+        <MotionConfig reducedMotion="user">
+          <QueryClientProvider client={queryClient}>
+            <TooltipProvider>
+              <ToastProvider>
+                <RouterProvider router={router} />
+              </ToastProvider>
+            </TooltipProvider>
+          </QueryClientProvider>
+        </MotionConfig>
+      </ThemeProvider>
     </ErrorBoundary>
   )
 }

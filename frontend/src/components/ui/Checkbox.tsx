@@ -19,7 +19,7 @@ export function Checkbox({ id, checked, onCheckedChange, label, disabled, classN
         checked={checked}
         disabled={disabled}
         onCheckedChange={(val) => onCheckedChange(val === true)}
-        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-border-strong bg-surface data-[state=checked]:border-accent data-[state=checked]:bg-accent text-white transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-border-strong bg-surface data-[state=checked]:border-accent data-[state=checked]:bg-accent text-accent-fg transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
       >
         <CheckboxPrimitive.Indicator>
           <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />

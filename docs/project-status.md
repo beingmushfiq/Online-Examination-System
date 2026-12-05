@@ -1,7 +1,7 @@
 # Project Status Tracker
 
 **Last Updated:** 2026-12-05  
-**Current Milestone:** Phase 6 Complete (Awaiting Phase 6 Review Gate before Phase 7)
+**Current Milestone:** Phase 7 Complete (Awaiting Phase 7 Review Gate before Phase 8)
 
 Allowed statuses: `Not started` | `In progress` | `Implemented` | `Tested` | `Verified` | `Blocked`
 
@@ -18,5 +18,5 @@ Allowed statuses: `Not started` | `In progress` | `Implemented` | `Tested` | `Ve
 | **Phase 4** | Student Portal UI (Dashboard, Catalogue, Instructions, Active Exam, Results, History, Notifications) | Verified | DB notifications + full Student Portal, 23 Vitest + 59 Pest + 9 Playwright E2E/axe tests green |
 | **Phase 5** | Exam Engine Hardening (Resilience Drills, Multi-Tab BroadcastChannel, Offline Pending Queue) | Verified | Offline queue + reconnect flush, BroadcastChannel instant lock, duplicate submit idempotency, overdue reconciliation, E2E-009 auto-submit |
 | **Phase 6** | Advanced Features (CSV Import/Export, Results Export, Item Analytics, Ops Dashboard, Settings) | Verified | OWASP CSV sanitization, dry-run import, psychometric report, sudo Ops sweeps; 64 Pest + 29 Vitest + 10 E2E green |
-| **Phase 7** | Dark Theme, WCAG 2.2 AA Audit, Visual Regression, k6, ZAP, Backup Drill | Not started | — |
+| **Phase 7** | Dark Theme, WCAG 2.2 AA Audit, Load Suite (`k6`), Hardening Checklist, Backup/Restore Drill | Verified | Light/Dark `ThemeToggle` + `--oes-accent-fg`/`--oes-danger-fg`, Light+Dark `axe-core` scans clean, `load/exam-load-test.js` + 8-worker probe (`0` errors), MySQL `backup-mysql` drill PASS, `composer`/`npm`/OpenAPI audits clean (`0` vulns) |
 | **Phase 8** | VPS Deployment, Academic Report (DOCX/PDF), Viva Prep | Not started | — |

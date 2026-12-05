@@ -52,6 +52,7 @@ backend/storage/framework/views/*
 !backend/storage/framework/views/.gitignore
 backend/storage/logs/*
 !backend/storage/logs/.gitignore
+backend/storage/backups/
 backend/.phpunit.result.cache
 backend/coverage.xml
 backend/junit.xml

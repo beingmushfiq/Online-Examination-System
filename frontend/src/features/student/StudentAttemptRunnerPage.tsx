@@ -28,6 +28,7 @@ import {
   useToast,
 } from '@/components/ui'
 import { ApiError } from '@/lib/api/error'
+import { ThemeToggle } from '@/lib/theme/theme'
 import { formatCountdown } from '@/lib/time/format'
 import { studentApi } from './api'
 import type { StudentAttempt, StudentAttemptQuestion } from './api'
@@ -500,6 +501,7 @@ export function StudentAttemptRunnerPage() {
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
+            <ThemeToggle />
             <div
               className={`flex items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-3 py-1.5 font-mono text-sm font-semibold tabular-nums ${timerTone}`}
               aria-live="off"
@@ -676,7 +678,7 @@ export function StudentAttemptRunnerPage() {
                         aria-current={isCurrent ? 'true' : undefined}
                         className={`relative h-10 rounded-md border font-mono text-xs font-semibold transition-colors cursor-pointer ${
                           isCurrent
-                            ? 'border-accent bg-accent text-white'
+                            ? 'border-accent bg-accent text-accent-fg'
                             : isAnswered
                               ? 'border-success/40 bg-success-soft text-success'
                               : 'border-border bg-surface text-ink hover:border-border-strong'

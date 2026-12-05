@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Card, CardBody } from '@/components/ui'
+import { ThemeToggle } from '@/lib/theme/theme'
 
 export interface AuthCardLayoutProps {
   title: string
@@ -11,11 +12,14 @@ export interface AuthCardLayoutProps {
 
 export function AuthCardLayout({ title, subtitle, children, footer }: AuthCardLayoutProps) {
   return (
-    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-4 py-12">
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center px-4 py-12 relative">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-5">
-            <span className="h-9 w-9 rounded-md bg-ink text-white font-serif text-base flex items-center justify-center">
+            <span className="h-9 w-9 rounded-md bg-ink text-surface font-serif text-base flex items-center justify-center">
               O
             </span>
             <span className="font-semibold text-sm tracking-tight text-ink">

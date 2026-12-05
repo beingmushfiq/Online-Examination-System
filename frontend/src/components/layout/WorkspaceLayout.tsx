@@ -5,6 +5,7 @@ import { Link, NavLink, useNavigate } from 'react-router'
 import { Badge, Button, Dropdown, DropdownContent, DropdownItem, DropdownSeparator, DropdownTrigger } from '@/components/ui'
 import { useCurrentUser, useLogout } from '@/features/auth/useAuth'
 import { cn } from '@/lib/cn'
+import { ThemeToggle } from '@/lib/theme/theme'
 
 export interface NavItem {
   label: string
@@ -42,7 +43,7 @@ export function WorkspaceLayout({
       <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-border bg-surface shrink-0">
         <div className="h-16 px-5 flex items-center justify-between border-b border-border">
           <Link to={user?.role === 'admin' ? '/admin' : '/student'} className="flex items-center gap-2.5">
-            <span className="h-7 w-7 rounded-md bg-ink text-white font-serif text-sm flex items-center justify-center">
+            <span className="h-7 w-7 rounded-md bg-ink text-surface font-serif text-sm flex items-center justify-center">
               O
             </span>
             <span className="text-sm font-semibold tracking-tight text-ink">{workspaceName}</span>
@@ -143,7 +144,9 @@ export function WorkspaceLayout({
             </span>
           </div>
 
-          <Dropdown>
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle />
+            <Dropdown>
             <DropdownTrigger asChild>
               <button
                 type="button"
@@ -172,6 +175,7 @@ export function WorkspaceLayout({
               </DropdownItem>
             </DropdownContent>
           </Dropdown>
+          </div>
         </header>
 
         <main className="flex-1 px-4 sm:px-8 py-8 max-w-6xl w-full mx-auto">{children}</main>
