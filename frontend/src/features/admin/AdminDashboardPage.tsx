@@ -267,7 +267,7 @@ export function AdminDashboardPage() {
         <Card>
           <CardHeader className="flex items-center justify-between gap-2">
             <h2 className="text-base font-medium text-ink">Recent Submissions</h2>
-            <Link to="/admin/results" className="text-xs font-medium text-accent hover:underline">
+            <Link to="/admin/results" className="text-xs font-medium text-accent hover:underline shrink-0 whitespace-nowrap">
               View all results
             </Link>
           </CardHeader>
@@ -317,7 +317,7 @@ export function AdminDashboardPage() {
         <Card>
           <CardHeader className="flex items-center justify-between gap-2">
             <h2 className="text-base font-medium text-ink">Recent Audit Activity</h2>
-            <Link to="/admin/audit-logs" className="text-xs font-medium text-accent hover:underline">
+            <Link to="/admin/audit-logs" className="text-xs font-medium text-accent hover:underline shrink-0 whitespace-nowrap">
               Full audit log
             </Link>
           </CardHeader>

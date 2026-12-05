@@ -110,3 +110,22 @@ test('DatabaseSeeder provisions documented team students and Super Admin dev acc
         'password' => '12345678',
     ])->assertOk()->assertJsonPath('data.user.role', 'admin');
 });
+
+test('repeated failed logins do not lock out when login_lockout is disabled for local development', function (): void {
+    config()->set('oes.login_lockout.enabled', false);
+
+    User::factory()->create(['email' => 'devstudent@example.com', 'password' => 'CorrectPass123']);
+
+    for ($i = 0; $i < 6; $i++) {
+        $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
+            'email' => 'devstudent@example.com',
+            'password' => 'WrongPass123',
+        ])->assertStatus(401);
+    }
+
+    $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
+        'email' => 'devstudent@example.com',
+        'password' => 'CorrectPass123',
+    ])->assertOk()
+        ->assertJsonPath('data.user.email', 'devstudent@example.com');
+});

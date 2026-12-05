@@ -165,7 +165,7 @@ export function StudentDashboardPage() {
               <h2 className="text-base font-medium text-ink">Open Examinations</h2>
               <p className="text-xs text-ink-muted">Published assessments open for attempts right now.</p>
             </div>
-            <Link to="/student/exams" className="text-xs font-medium text-accent hover:underline">
+            <Link to="/student/exams" className="text-xs font-medium text-accent hover:underline shrink-0 whitespace-nowrap">
               Full catalogue
             </Link>
           </CardHeader>
@@ -204,7 +204,7 @@ export function StudentDashboardPage() {
               <h2 className="text-base font-medium text-ink">Recent Submissions</h2>
               <p className="text-xs text-ink-muted">Historical attempt records and released evaluations.</p>
             </div>
-            <Link to="/student/results" className="text-xs font-medium text-accent hover:underline">
+            <Link to="/student/results" className="text-xs font-medium text-accent hover:underline shrink-0 whitespace-nowrap">
               All results
             </Link>
           </CardHeader>

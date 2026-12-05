@@ -58,6 +58,10 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request): Limit {
+            if (! (bool) config('oes.login_lockout.enabled', true)) {
+                return Limit::none();
+            }
+
             $email = is_string($request->input('email')) ? mb_strtolower(trim($request->input('email'))) : '';
 
             return Limit::perMinute(10)->by($email.'|'.$request->ip());

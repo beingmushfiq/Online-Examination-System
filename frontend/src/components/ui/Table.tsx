@@ -46,11 +46,15 @@ export interface PaginationProps {
   lastPage: number
   total: number
   onPageChange: (page: number) => void
+  className?: string
 }
 
-export function Pagination({ page, lastPage, total, onPageChange }: PaginationProps) {
+export function Pagination({ page, lastPage, total, onPageChange, className }: PaginationProps) {
   return (
-    <nav aria-label="Pagination" className="mt-4 flex items-center justify-between text-xs text-ink-muted">
+    <nav
+      aria-label="Pagination"
+      className={cn('flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-ink-muted', className)}
+    >
       <span>
         Page <strong className="text-ink">{page}</strong> of <strong className="text-ink">{lastPage}</strong>{' '}
         ({total} total)

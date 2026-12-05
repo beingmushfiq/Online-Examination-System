@@ -13,38 +13,58 @@ import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout'
 import type { NavItem } from '@/components/layout/WorkspaceLayout'
 
 const adminNav: NavItem[] = [
-  { label: 'Overview', to: '/admin', icon: <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> },
+  {
+    label: 'Overview',
+    mobileLabel: 'Overview',
+    to: '/admin',
+    primaryMobile: true,
+    icon: <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />,
+  },
   {
     label: 'Question Bank',
+    mobileLabel: 'Questions',
     to: '/admin/questions',
-    icon: <BookMarked className="h-4 w-4" aria-hidden="true" />,
+    primaryMobile: true,
+    icon: <BookMarked className="h-4 w-4 shrink-0" aria-hidden="true" />,
   },
   {
     label: 'Examinations',
+    mobileLabel: 'Exams',
     to: '/admin/exams',
-    icon: <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />,
+    primaryMobile: true,
+    icon: <FileSpreadsheet className="h-4 w-4 shrink-0" aria-hidden="true" />,
   },
   {
     label: 'Results',
+    mobileLabel: 'Results',
     to: '/admin/results',
-    icon: <Award className="h-4 w-4" aria-hidden="true" />,
+    primaryMobile: true,
+    icon: <Award className="h-4 w-4 shrink-0" aria-hidden="true" />,
   },
   {
     label: 'Students & Admins',
+    mobileLabel: 'Users',
     to: '/admin/users',
-    icon: <Users className="h-4 w-4" aria-hidden="true" />,
+    icon: <Users className="h-4 w-4 shrink-0" aria-hidden="true" />,
   },
   {
     label: 'Audit Logs',
+    mobileLabel: 'Audit',
     to: '/admin/audit-logs',
-    icon: <Activity className="h-4 w-4" aria-hidden="true" />,
+    icon: <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />,
   },
   {
     label: 'Operations',
+    mobileLabel: 'Ops',
     to: '/admin/ops',
-    icon: <ServerCog className="h-4 w-4" aria-hidden="true" />,
+    icon: <ServerCog className="h-4 w-4 shrink-0" aria-hidden="true" />,
   },
-  { label: 'Account & Security', to: '/account/security', icon: <Shield className="h-4 w-4" aria-hidden="true" /> },
+  {
+    label: 'Account & Security',
+    mobileLabel: 'Account',
+    to: '/account/security',
+    icon: <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />,
+  },
 ]
 
 export function AdminShell() {

@@ -362,7 +362,7 @@ export function ExamBuilderPage() {
               type="button"
               onClick={() => setStep(item.id)}
               aria-current={active ? 'step' : undefined}
-              className={`rounded-lg border p-3 text-left transition-colors ${
+              className={`rounded-lg border p-3 text-left transition-colors cursor-pointer ${
                 active
                   ? 'border-accent bg-accent-soft'
                   : completed

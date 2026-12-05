@@ -19,6 +19,7 @@ return [
     ],
 
     'login_lockout' => [
+        'enabled' => (bool) env('OES_LOGIN_RATE_LIMIT_ENABLED', env('APP_ENV', 'production') !== 'local'),
         'max_attempts_per_window' => 5,
         'progressive_lockout_seconds' => [
             5 => 60,

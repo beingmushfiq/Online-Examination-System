@@ -214,7 +214,7 @@ export function ResultsPage() {
         <TabsContent value="results" className="space-y-4">
       <Card>
         <CardBody>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="relative">
               <Search className="h-4 w-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <Input
@@ -375,7 +375,7 @@ export function ResultsPage() {
         <TabsContent value="attempts" className="space-y-4">
           <Card>
             <CardBody>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="relative">
                   <Search className="h-4 w-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <Input

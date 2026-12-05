@@ -38,23 +38,26 @@ final class LoginService
         $normalizedEmail = mb_strtolower(trim($email));
         $lockKey = $this->lockoutKey($normalizedEmail, (string) $request->ip());
         $failCountKey = $this->failCountKey($normalizedEmail, (string) $request->ip());
+        $lockoutEnabled = (bool) config('oes.login_lockout.enabled', true);
 
-        $lockedUntil = Cache::get($lockKey);
-        if (is_numeric($lockedUntil) && (int) $lockedUntil > now('UTC')->timestamp) {
-            $retryAfter = max(1, (int) $lockedUntil - now('UTC')->timestamp);
-            $this->auditLogger->record(
-                AuditAction::AuthLoginLocked,
-                AuditOutcome::Denied,
-                metadata: ['retry_after' => $retryAfter],
-                request: $request,
-            );
+        if ($lockoutEnabled) {
+            $lockedUntil = Cache::get($lockKey);
+            if (is_numeric($lockedUntil) && (int) $lockedUntil > now('UTC')->timestamp) {
+                $retryAfter = max(1, (int) $lockedUntil - now('UTC')->timestamp);
+                $this->auditLogger->record(
+                    AuditAction::AuthLoginLocked,
+                    AuditOutcome::Denied,
+                    metadata: ['retry_after' => $retryAfter],
+                    request: $request,
+                );
 
-            throw new DomainException(
-                'Too many failed login attempts. Please wait before trying again.',
-                'RATE_LIMITED',
-                429,
-                ['retry_after' => $retryAfter],
-            );
+                throw new DomainException(
+                    'Too many failed login attempts. Please wait before trying again.',
+                    'RATE_LIMITED',
+                    429,
+                    ['retry_after' => $retryAfter],
+                );
+            }
         }
 
         /** @var User|null $user */
@@ -144,6 +147,18 @@ final class LoginService
 
     private function recordFailure(Request $request, ?User $user, string $failCountKey, string $lockKey): void
     {
+        if (! (bool) config('oes.login_lockout.enabled', true)) {
+            $this->auditLogger->record(
+                AuditAction::AuthLoginFailed,
+                AuditOutcome::Failure,
+                actor: $user,
+                metadata: ['lockout_disabled' => true],
+                request: $request,
+            );
+
+            return;
+        }
+
         $failures = (int) Cache::get($failCountKey, 0) + 1;
         Cache::put($failCountKey, $failures, 1800);
 

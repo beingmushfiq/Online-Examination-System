@@ -44,7 +44,10 @@ Unlike basic CRUD quiz prototypes that trust browser timers or leak answer keys 
 | Resource | URL |
 | --- | --- |
 | **GitHub Repository** | <https://github.com/beingmushfiq/Online-Examination-System> |
-| **Frontend SPA (Local Dev)** | <http://localhost:5173> |
+| **Frontend SPA (Public Home)** | <http://localhost:5173> |
+| **Sign In Page** | <http://localhost:5173/login> |
+| **Student Portal** | <http://localhost:5173/student> |
+| **Admin Studio Panel** | <http://localhost:5173/admin> |
 | **Backend REST API (Local Dev)** | <http://localhost:8000/api/v1> |
 | **API Health Readiness Probe** | <http://localhost:8000/api/v1/health/ready> |
 | **OpenAPI 3.1 Specification** | [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |

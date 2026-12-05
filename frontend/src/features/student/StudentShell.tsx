@@ -16,24 +16,42 @@ export function StudentShell() {
   const unreadCount = notificationsQuery.data?.unread_count ?? 0
 
   const studentNav: NavItem[] = [
-    { label: 'Overview', to: '/student', icon: <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> },
+    {
+      label: 'Overview',
+      mobileLabel: 'Home',
+      to: '/student',
+      primaryMobile: true,
+      icon: <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />,
+    },
     {
       label: 'Examinations',
+      mobileLabel: 'Exams',
       to: '/student/exams',
-      icon: <BookOpen className="h-4 w-4" aria-hidden="true" />,
+      primaryMobile: true,
+      icon: <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />,
     },
     {
       label: 'Results & History',
+      mobileLabel: 'Results',
       to: '/student/results',
-      icon: <ClipboardCheck className="h-4 w-4" aria-hidden="true" />,
+      primaryMobile: true,
+      icon: <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />,
     },
     {
       label: 'Notifications',
+      mobileLabel: 'Alerts',
       to: '/student/notifications',
-      icon: <Bell className="h-4 w-4" aria-hidden="true" />,
+      primaryMobile: true,
+      icon: <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />,
       badge: unreadCount > 0 ? String(unreadCount) : undefined,
     },
-    { label: 'Account & Security', to: '/account/security', icon: <Shield className="h-4 w-4" aria-hidden="true" /> },
+    {
+      label: 'Account & Security',
+      mobileLabel: 'Account',
+      to: '/account/security',
+      primaryMobile: true,
+      icon: <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />,
+    },
   ]
 
   return (

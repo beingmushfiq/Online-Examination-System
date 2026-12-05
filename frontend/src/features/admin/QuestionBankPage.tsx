@@ -428,8 +428,8 @@ export function QuestionBankPage() {
       )}
 
       <Card>
-        <CardBody className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <CardBody>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="relative">
               <Search className="h-4 w-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <Input
