@@ -2,10 +2,22 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
+use App\Models\Exam;
+use App\Models\ExamAttempt;
+use App\Models\Question;
+use App\Models\Result;
 use App\Models\User;
+use App\Policies\CategoryPolicy;
+use App\Policies\ExamAttemptPolicy;
+use App\Policies\ExamPolicy;
+use App\Policies\QuestionPolicy;
+use App\Policies\ResultPolicy;
+use App\Policies\UserGovernancePolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,6 +30,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::define('access-admin-studio', static fn (User $user): bool => $user->isAdmin());
+        Gate::policy(Category::class, CategoryPolicy::class);
+        Gate::policy(Question::class, QuestionPolicy::class);
+        Gate::policy(Exam::class, ExamPolicy::class);
+        Gate::policy(ExamAttempt::class, ExamAttemptPolicy::class);
+        Gate::policy(Result::class, ResultPolicy::class);
+        Gate::policy(User::class, UserGovernancePolicy::class);
+
         ResetPassword::createUrlUsing(function (User $user, string $token): string {
             $frontendUrl = (string) config('oes.frontend_url', 'http://localhost:5173');
 

@@ -19,6 +19,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redis;
 use Throwable;
 
@@ -32,6 +33,8 @@ final class AdminOperationsController
 
     public function index(Request $request): JsonResponse
     {
+        Gate::authorize('access-admin-studio');
+
         $now = now('UTC');
 
         $dbOk = false;
@@ -93,18 +96,20 @@ final class AdminOperationsController
             'settings' => [
                 'app_env' => (string) config('app.env'),
                 'app_timezone' => (string) config('app.timezone'),
-                'default_display_timezone' => (string) config('oes.default_display_timezone', 'Asia/Dhaka'),
+                'default_display_timezone' => (string) config('oes.display_timezone', 'Asia/Dhaka'),
                 'session_lifetime_minutes' => (int) config('session.lifetime', 120),
                 'queue_connection' => (string) config('queue.default'),
                 'cache_store' => (string) config('cache.default'),
-                'admin_mfa_enforced' => (bool) config('oes.require_admin_mfa', true),
-                'sudo_ttl_minutes' => 15,
+                'admin_mfa_enforced' => (bool) config('oes.admin_mfa_required', false),
+                'sudo_ttl_minutes' => (int) config('oes.sudo_ttl_minutes', 15),
             ],
         ], 'Operations overview loaded.', request: $request);
     }
 
     public function reconcileOverdue(Request $request): JsonResponse
     {
+        Gate::authorize('access-admin-studio');
+
         /** @var User $actor */
         $actor = $request->user();
         $now = now('UTC');
@@ -140,6 +145,8 @@ final class AdminOperationsController
 
     public function releaseDueResults(Request $request): JsonResponse
     {
+        Gate::authorize('access-admin-studio');
+
         /** @var User $actor */
         $actor = $request->user();
         $released = $this->releaseService->releaseDueResults();

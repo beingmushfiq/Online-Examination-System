@@ -61,7 +61,7 @@ export function AccountSecurityPage() {
 
   const sessionsQuery = useQuery({
     queryKey: queryKeys.auth.sessions,
-    queryFn: () => authApi.listSessions(),
+    queryFn: ({ signal }) => authApi.listSessions(signal),
   })
 
   const profileMutation = useMutation({

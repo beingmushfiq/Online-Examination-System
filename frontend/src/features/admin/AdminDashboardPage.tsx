@@ -49,7 +49,7 @@ export function AdminDashboardPage() {
 
   const dashboardQuery = useQuery({
     queryKey: queryKeys.admin.dashboard,
-    queryFn: adminApi.dashboard,
+    queryFn: ({ signal }) => adminApi.dashboard(signal),
   })
 
   if (dashboardQuery.isLoading) {

@@ -8,8 +8,8 @@ import type {
 } from '@/lib/api/types'
 
 export const authApi = {
-  me: async (): Promise<UserProfile> => {
-    const res = await apiGet<{ user: UserProfile }>('/me')
+  me: async (signal?: AbortSignal): Promise<UserProfile> => {
+    const res = await apiGet<{ user: UserProfile }>('/me', undefined, { signal })
     return res.data.user
   },
 
@@ -18,9 +18,13 @@ export const authApi = {
     email: string
     password: string
     password_confirmation: string
-  }): Promise<UserProfile> => {
-    const res = await apiPost<{ user: UserProfile }>('/auth/register', payload)
-    return res.data.user
+  }): Promise<{ user: UserProfile | null; verification_required?: boolean; message: string }> => {
+    const res = await apiPost<{ user: UserProfile | null; verification_required?: boolean }>('/auth/register', payload)
+    return {
+      user: res.data.user,
+      verification_required: res.data.verification_required,
+      message: res.message,
+    }
   },
 
   login: async (payload: {
@@ -102,8 +106,8 @@ export const authApi = {
     return res.data.user
   },
 
-  listSessions: async (): Promise<SessionInfo[]> => {
-    const res = await apiGet<{ sessions: SessionInfo[] }>('/me/sessions')
+  listSessions: async (signal?: AbortSignal): Promise<SessionInfo[]> => {
+    const res = await apiGet<{ sessions: SessionInfo[] }>('/me/sessions', undefined, { signal })
     return res.data.sessions
   },
 

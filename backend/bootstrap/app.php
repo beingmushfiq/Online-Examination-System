@@ -3,6 +3,7 @@
 use App\Exceptions\DomainException;
 use App\Http\ApiResponse;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\EnforceIdempotencyKey;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\RequireMfa;
@@ -41,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
             'mfa.required' => RequireMfa::class,
             'sudo' => RequireSudo::class,
+            'idempotent' => EnforceIdempotencyKey::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

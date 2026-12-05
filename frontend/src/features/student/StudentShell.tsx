@@ -9,7 +9,7 @@ import { studentApi } from './api'
 export function StudentShell() {
   const notificationsQuery = useQuery({
     queryKey: queryKeys.student.notifications,
-    queryFn: studentApi.listNotifications,
+    queryFn: ({ signal }) => studentApi.listNotifications(signal),
     staleTime: 30_000,
   })
 

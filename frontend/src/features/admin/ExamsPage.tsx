@@ -95,12 +95,12 @@ export function ExamsPage() {
 
   const examsQuery = useQuery({
     queryKey: queryKeys.admin.exams(filters),
-    queryFn: () => adminApi.listExams(filters),
+    queryFn: ({ signal }) => adminApi.listExams(filters, signal),
   })
 
   const historyExamQuery = useQuery({
     queryKey: queryKeys.admin.exam(historyExamId ?? ''),
-    queryFn: () => adminApi.getExam(historyExamId!),
+    queryFn: ({ signal }) => adminApi.getExam(historyExamId!, signal),
     enabled: Boolean(historyExamId),
   })
 

@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Domain\Exams\ExamDraftService;
 use App\Domain\Exams\ExamLifecycleService;
 use App\Domain\Exams\ExamPublicationService;
+use App\Domain\Support\SqlLike;
 use App\Http\ApiResponse;
+use App\Http\Requests\Admin\FilterExamsRequest;
 use App\Http\Requests\Admin\StoreExamRequest;
 use App\Http\Requests\Admin\UpdateExamDraftRequest;
 use App\Http\Requests\Admin\UpdateExamOperationalRequest;
@@ -15,6 +17,7 @@ use App\Models\Exam;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class AdminExamController
 {
@@ -24,11 +27,13 @@ final class AdminExamController
         private readonly ExamLifecycleService $lifecycleService,
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(FilterExamsRequest $request): JsonResponse
     {
-        $status = is_string($request->query('status')) ? trim($request->query('status')) : '';
-        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
-        $perPage = min(50, max(1, (int) $request->query('per_page', 15)));
+        Gate::authorize('manageAny', Exam::class);
+
+        $status = $request->trimmedString('status');
+        $search = $request->searchTerm();
+        $perPage = $request->perPage(15, 50);
 
         $query = Exam::query()->with('currentVersion')->withCount('attempts');
 
@@ -36,7 +41,8 @@ final class AdminExamController
             $query->where('status', $status);
         }
         if ($search !== '') {
-            $query->whereHas('versions', fn ($q) => $q->where('title', 'like', "%{$search}%"));
+            $pattern = SqlLike::containsPattern($search);
+            $query->whereHas('versions', fn ($q) => $q->whereRaw(SqlLike::expression('title'), [$pattern]));
         }
 
         $paginator = $query->orderByDesc('created_at')->paginate($perPage);
@@ -58,6 +64,8 @@ final class AdminExamController
 
     public function store(StoreExamRequest $request): JsonResponse
     {
+        Gate::authorize('manageAny', Exam::class);
+
         /** @var User $actor */
         $actor = $request->user();
         $exam = $this->draftService->createExam($request->validated(), $actor);
@@ -72,6 +80,8 @@ final class AdminExamController
 
     public function show(Request $request, Exam $exam): JsonResponse
     {
+        Gate::authorize('manage', $exam);
+
         $exam->load(['currentVersion.versionQuestions.question.category', 'versions.versionQuestions.question.category'])
             ->loadCount('attempts');
 
@@ -84,6 +94,8 @@ final class AdminExamController
 
     public function updateOperational(UpdateExamOperationalRequest $request, Exam $exam): JsonResponse
     {
+        Gate::authorize('manage', $exam);
+
         /** @var User $actor */
         $actor = $request->user();
         $updated = $this->lifecycleService->updateOperationalSettings($exam, $request->validated(), $actor);
@@ -97,6 +109,8 @@ final class AdminExamController
 
     public function getDraft(Request $request, Exam $exam): JsonResponse
     {
+        Gate::authorize('manage', $exam);
+
         /** @var User $actor */
         $actor = $request->user();
         $draft = $this->draftService->getOrCreateDraft($exam, $actor);
@@ -110,6 +124,8 @@ final class AdminExamController
 
     public function updateDraft(UpdateExamDraftRequest $request, Exam $exam): JsonResponse
     {
+        Gate::authorize('manage', $exam);
+
         /** @var User $actor */
         $actor = $request->user();
         $draft = $this->draftService->updateDraft($exam, $request->validated(), $actor);
@@ -123,6 +139,8 @@ final class AdminExamController
 
     public function publish(Request $request, Exam $exam): JsonResponse
     {
+        Gate::authorize('manage', $exam);
+
         /** @var User $actor */
         $actor = $request->user();
         $published = $this->publicationService->publish($exam, $actor);
@@ -136,6 +154,8 @@ final class AdminExamController
 
     public function close(Request $request, Exam $exam): JsonResponse
     {
+        Gate::authorize('manage', $exam);
+
         /** @var User $actor */
         $actor = $request->user();
         $closed = $this->lifecycleService->close($exam, $actor);
@@ -149,6 +169,8 @@ final class AdminExamController
 
     public function reopen(Request $request, Exam $exam): JsonResponse
     {
+        Gate::authorize('manage', $exam);
+
         /** @var User $actor */
         $actor = $request->user();
         $reopened = $this->lifecycleService->reopen($exam, $actor);
@@ -162,6 +184,8 @@ final class AdminExamController
 
     public function archive(Request $request, Exam $exam): JsonResponse
     {
+        Gate::authorize('manage', $exam);
+
         /** @var User $actor */
         $actor = $request->user();
         $archived = $this->lifecycleService->archive($exam, $actor);
@@ -169,17 +193,6 @@ final class AdminExamController
         return ApiResponse::success(
             ['exam' => (new AdminExamResource($archived))->resolve($request)],
             'Examination archived.',
-            request: $request,
-        );
-    }
-
-    public function versions(Request $request, Exam $exam): JsonResponse
-    {
-        $versions = $exam->versions()->with('versionQuestions.question.category')->get();
-
-        return ApiResponse::success(
-            ['versions' => AdminExamVersionResource::collection($versions)->resolve($request)],
-            'Examination versions retrieved.',
             request: $request,
         );
     }

@@ -113,19 +113,19 @@ export function ExamBuilderPage() {
 
   const examQuery = useQuery({
     queryKey: queryKeys.admin.exam(examId ?? ''),
-    queryFn: () => adminApi.getExam(examId!),
+    queryFn: ({ signal }) => adminApi.getExam(examId!, signal),
     enabled: isEditing,
   })
 
   const draftQuery = useQuery({
     queryKey: queryKeys.admin.examDraft(examId ?? ''),
-    queryFn: () => adminApi.getExamDraft(examId!),
+    queryFn: ({ signal }) => adminApi.getExamDraft(examId!, signal),
     enabled: isEditing,
   })
 
   const categoriesQuery = useQuery({
     queryKey: queryKeys.admin.categories,
-    queryFn: adminApi.listCategories,
+    queryFn: ({ signal }) => adminApi.listCategories(signal),
   })
 
   const bankFilters = {
@@ -137,7 +137,7 @@ export function ExamBuilderPage() {
 
   const bankQuery = useQuery({
     queryKey: queryKeys.admin.questions(bankFilters),
-    queryFn: () => adminApi.listQuestions(bankFilters),
+    queryFn: ({ signal }) => adminApi.listQuestions(bankFilters, signal),
   })
 
   useEffect(() => {

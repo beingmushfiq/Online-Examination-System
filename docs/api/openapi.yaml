@@ -26,6 +26,15 @@ tags:
   - name: Admin
     description: Admin dashboard, categories, questions, versioned exams, results, governance, and audit logs
 components:
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Optional 1-128 character URL-safe key to deduplicate retried mutating POST requests.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._:-]{1,128}$'
   securitySchemes:
     sanctumSession:
       type: apiKey
@@ -544,10 +553,39 @@ paths:
       summary: Validate (dry run) or atomically commit MCQ CSV import
       operationId: adminQuestionsImport
       security: [{ sanctumSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: UTF-8 CSV file (.csv or .txt, max 2 MiB)
+                dry_run:
+                  type: boolean
+                  default: true
+          application/json:
+            schema:
+              type: object
+              required: [csv]
+              properties:
+                csv:
+                  type: string
+                  maxLength: 2097152
+                dry_run:
+                  type: boolean
+                  default: true
       responses:
         '200': { description: Dry-run report }
         '201': { description: Imported }
-        '422': { description: Invalid or duplicate CSV rows }
+        '409': { description: Idempotency key conflict or request in progress }
+        '422': { description: 'Invalid file type, size, or CSV rows' }
   /admin/questions/{question}:
     get:
       tags: [Admin]
@@ -704,17 +742,6 @@ paths:
       responses:
         '200': { description: Archived }
         '409': { description: Invalid state transition }
-  /admin/exams/{exam}/versions:
-    get:
-      tags: [Admin]
-      summary: List all versions for an examination
-      operationId: adminExamsVersions
-      security: [{ sanctumSession: [] }]
-      parameters:
-        - { name: exam, in: path, required: true, schema: { type: string } }
-      responses:
-        '200': { description: Versions retrieved }
-        '404': { description: Not found }
   /admin/results:
     get:
       tags: [Admin]
@@ -766,6 +793,22 @@ paths:
       responses:
         '200': { description: Withheld }
         '403': { description: Sudo required }
+  /admin/attempts:
+    get:
+      tags: [Admin]
+      summary: List and filter student examination attempts (active and finalized)
+      operationId: adminAttemptsIndex
+      security: [{ sanctumSession: [] }]
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: exam_id, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [in_progress, submitted, auto_submitted, voided] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 50 } }
+      responses:
+        '200': { description: Attempts retrieved }
+        '403': { description: Forbidden }
+        '422': { description: Invalid filter parameters }
   /admin/attempts/{attempt}/void:
     post:
       tags: [Admin]
@@ -774,9 +817,11 @@ paths:
       security: [{ sanctumSession: [] }]
       parameters:
         - { name: attempt, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
       responses:
         '200': { description: Voided }
         '403': { description: Sudo required }
+        '409': { description: Invalid state transition or idempotency conflict }
   /admin/reports/exams/{exam}:
     get:
       tags: [Admin]

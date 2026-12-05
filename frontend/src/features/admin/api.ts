@@ -1,4 +1,4 @@
-import { apiClient, apiDelete, apiGet, apiPost, apiPut } from '@/lib/api/client'
+import { apiClient, apiDelete, apiGet, apiPost, apiPostForm, apiPut, createIdempotencyKey } from '@/lib/api/client'
 import type { ApiMeta } from '@/lib/api/types'
 
 export type Difficulty = 'easy' | 'medium' | 'hard'
@@ -124,6 +124,33 @@ export interface AdminStudentSummary {
   created_at: string
 }
 
+export interface AdminStudentDetail {
+  student: {
+    id: string
+    name: string
+    email: string
+    status: 'pending_verification' | 'active' | 'suspended' | 'deactivated'
+    status_reason: string | null
+    status_changed_at: string | null
+    last_login_at: string | null
+    created_at: string
+  }
+  recent_results: AdminResult[]
+}
+
+export interface AdminAttemptSummary {
+  id: string
+  attempt_number: number
+  status: 'in_progress' | 'submitted' | 'auto_submitted' | 'voided'
+  started_at: string
+  expires_at: string
+  submitted_at: string | null
+  void_reason: string | null
+  voided_at: string | null
+  student: { id: string; name: string; email: string; status: string } | null
+  exam: { id: string; slug: string; title: string | null; version_number: number | null } | null
+}
+
 export interface AdminAccountSummary {
   id: string
   name: string
@@ -239,8 +266,13 @@ export interface PaginatedResult<T> {
   pagination: NonNullable<ApiMeta['pagination']>
 }
 
-async function downloadCsv(url: string, params: Record<string, unknown>, filename: string): Promise<void> {
-  const res = await apiClient.get<Blob>(url, { params, responseType: 'blob' })
+async function downloadCsv(
+  url: string,
+  params: Record<string, unknown>,
+  filename: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await apiClient.get<Blob>(url, { params, responseType: 'blob', signal })
   const blobUrl = window.URL.createObjectURL(res.data)
   const link = document.createElement('a')
   link.href = blobUrl
@@ -252,18 +284,20 @@ async function downloadCsv(url: string, params: Record<string, unknown>, filenam
 }
 
 export const adminApi = {
-  dashboard: async (): Promise<AdminDashboardPayload> => {
-    const res = await apiGet<AdminDashboardPayload>('/admin/dashboard')
+  dashboard: async (signal?: AbortSignal): Promise<AdminDashboardPayload> => {
+    const res = await apiGet<AdminDashboardPayload>('/admin/dashboard', undefined, { signal })
     return res.data
   },
 
-  listCategories: async (): Promise<AdminCategory[]> => {
-    const res = await apiGet<{ categories: AdminCategory[] }>('/admin/categories')
+  listCategories: async (signal?: AbortSignal): Promise<AdminCategory[]> => {
+    const res = await apiGet<{ categories: AdminCategory[] }>('/admin/categories', undefined, { signal })
     return res.data.categories
   },
 
   createCategory: async (payload: { name: string; description?: string }): Promise<AdminCategory> => {
-    const res = await apiPost<{ category: AdminCategory }>('/admin/categories', payload)
+    const res = await apiPost<{ category: AdminCategory }>('/admin/categories', payload, {
+      idempotencyKey: createIdempotencyKey(),
+    })
     return res.data.category
   },
 
@@ -276,15 +310,18 @@ export const adminApi = {
     await apiDelete(`/admin/categories/${id}`)
   },
 
-  listQuestions: async (params: {
-    page?: number
-    search?: string
-    category_id?: string
-    difficulty?: string
-    status?: string
-    per_page?: number
-  }): Promise<PaginatedResult<AdminQuestion>> => {
-    const res = await apiGet<{ questions: AdminQuestion[] }>('/admin/questions', params)
+  listQuestions: async (
+    params: {
+      page?: number
+      search?: string
+      category_id?: string
+      difficulty?: string
+      status?: string
+      per_page?: number
+    },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<AdminQuestion>> => {
+    const res = await apiGet<{ questions: AdminQuestion[] }>('/admin/questions', params, { signal })
     return {
       items: res.data.questions,
       pagination: res.meta.pagination ?? { current_page: 1, per_page: 15, total: res.data.questions.length, last_page: 1 },
@@ -303,7 +340,9 @@ export const adminApi = {
     difficulty: Difficulty
     status?: 'draft' | 'active'
   }): Promise<AdminQuestion> => {
-    const res = await apiPost<{ question: AdminQuestion }>('/admin/questions', payload)
+    const res = await apiPost<{ question: AdminQuestion }>('/admin/questions', payload, {
+      idempotencyKey: createIdempotencyKey(),
+    })
     return res.data.question
   },
 
@@ -337,35 +376,61 @@ export const adminApi = {
     await apiDelete(`/admin/questions/${id}`)
   },
 
-  importQuestionsCsv: async (csv: string, dryRun: boolean): Promise<CsvImportReport> => {
-    const res = await apiPost<CsvImportReport>('/admin/questions/import', { csv, dry_run: dryRun })
+  importQuestionsCsv: async (input: {
+    file?: File | null
+    csv?: string
+    dryRun: boolean
+    idempotencyKey?: string
+  }): Promise<CsvImportReport> => {
+    const idempotencyKey = input.idempotencyKey ?? createIdempotencyKey()
+    if (input.file) {
+      const formData = new FormData()
+      formData.append('file', input.file)
+      formData.append('dry_run', input.dryRun ? '1' : '0')
+      const res = await apiPostForm<CsvImportReport>('/admin/questions/import', formData, { idempotencyKey })
+      return res.data
+    }
+
+    const res = await apiPost<CsvImportReport>(
+      '/admin/questions/import',
+      { csv: input.csv ?? '', dry_run: input.dryRun },
+      { idempotencyKey },
+    )
     return res.data
   },
 
-  exportQuestionsCsv: async (params: {
-    search?: string
-    category_id?: string
-    difficulty?: string
-    status?: string
-  }): Promise<void> => {
-    await downloadCsv('/admin/questions/export', params, 'question-bank.csv')
+  exportQuestionsCsv: async (
+    params: {
+      search?: string
+      category_id?: string
+      difficulty?: string
+      status?: string
+    },
+    signal?: AbortSignal,
+  ): Promise<void> => {
+    await downloadCsv('/admin/questions/export', params, 'question-bank.csv', signal)
   },
 
-  listExams: async (params: { page?: number; search?: string; status?: string }): Promise<PaginatedResult<AdminExam>> => {
-    const res = await apiGet<{ exams: AdminExam[] }>('/admin/exams', params)
+  listExams: async (
+    params: { page?: number; search?: string; status?: string },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<AdminExam>> => {
+    const res = await apiGet<{ exams: AdminExam[] }>('/admin/exams', params, { signal })
     return {
       items: res.data.exams,
       pagination: res.meta.pagination ?? { current_page: 1, per_page: 15, total: res.data.exams.length, last_page: 1 },
     }
   },
 
-  getExam: async (id: string): Promise<AdminExam> => {
-    const res = await apiGet<{ exam: AdminExam }>(`/admin/exams/${id}`)
+  getExam: async (id: string, signal?: AbortSignal): Promise<AdminExam> => {
+    const res = await apiGet<{ exam: AdminExam }>(`/admin/exams/${id}`, undefined, { signal })
     return res.data.exam
   },
 
   createExam: async (payload: Record<string, unknown>): Promise<AdminExam> => {
-    const res = await apiPost<{ exam: AdminExam }>('/admin/exams', payload)
+    const res = await apiPost<{ exam: AdminExam }>('/admin/exams', payload, {
+      idempotencyKey: createIdempotencyKey(),
+    })
     return res.data.exam
   },
 
@@ -379,8 +444,8 @@ export const adminApi = {
     return res.data.exam
   },
 
-  getExamDraft: async (id: string): Promise<AdminExamVersion> => {
-    const res = await apiGet<{ draft: AdminExamVersion }>(`/admin/exams/${id}/draft`)
+  getExamDraft: async (id: string, signal?: AbortSignal): Promise<AdminExamVersion> => {
+    const res = await apiGet<{ draft: AdminExamVersion }>(`/admin/exams/${id}/draft`, undefined, { signal })
     return res.data.draft
   },
 
@@ -390,85 +455,150 @@ export const adminApi = {
   },
 
   publishExam: async (id: string): Promise<AdminExam> => {
-    const res = await apiPost<{ exam: AdminExam }>(`/admin/exams/${id}/publish`)
+    const res = await apiPost<{ exam: AdminExam }>(`/admin/exams/${id}/publish`, undefined, {
+      idempotencyKey: createIdempotencyKey(),
+    })
     return res.data.exam
   },
 
   closeExam: async (id: string): Promise<AdminExam> => {
-    const res = await apiPost<{ exam: AdminExam }>(`/admin/exams/${id}/close`)
+    const res = await apiPost<{ exam: AdminExam }>(`/admin/exams/${id}/close`, undefined, {
+      idempotencyKey: createIdempotencyKey(),
+    })
     return res.data.exam
   },
 
   reopenExam: async (id: string): Promise<AdminExam> => {
-    const res = await apiPost<{ exam: AdminExam }>(`/admin/exams/${id}/reopen`)
+    const res = await apiPost<{ exam: AdminExam }>(`/admin/exams/${id}/reopen`, undefined, {
+      idempotencyKey: createIdempotencyKey(),
+    })
     return res.data.exam
   },
 
   archiveExam: async (id: string): Promise<AdminExam> => {
-    const res = await apiPost<{ exam: AdminExam }>(`/admin/exams/${id}/archive`)
+    const res = await apiPost<{ exam: AdminExam }>(`/admin/exams/${id}/archive`, undefined, {
+      idempotencyKey: createIdempotencyKey(),
+    })
     return res.data.exam
   },
 
-  listResults: async (params: {
-    page?: number
-    search?: string
-    exam_id?: string
-    visibility?: string
-    date_from?: string
-    date_to?: string
-  }): Promise<PaginatedResult<AdminResult>> => {
-    const res = await apiGet<{ results: AdminResult[] }>('/admin/results', params)
+  listResults: async (
+    params: {
+      page?: number
+      search?: string
+      exam_id?: string
+      visibility?: string
+      date_from?: string
+      date_to?: string
+    },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<AdminResult>> => {
+    const res = await apiGet<{ results: AdminResult[] }>('/admin/results', params, { signal })
     return {
       items: res.data.results,
       pagination: res.meta.pagination ?? { current_page: 1, per_page: 15, total: res.data.results.length, last_page: 1 },
     }
   },
 
-  getResult: async (id: string): Promise<{ result: AdminResult; breakdown: AdminResultBreakdownItem[] }> => {
-    const res = await apiGet<{ result: AdminResult; breakdown: AdminResultBreakdownItem[] }>(`/admin/results/${id}`)
+  listAttempts: async (
+    params: {
+      page?: number
+      search?: string
+      exam_id?: string
+      status?: string
+    },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<AdminAttemptSummary>> => {
+    const res = await apiGet<{ attempts: AdminAttemptSummary[] }>('/admin/attempts', params, { signal })
+    return {
+      items: res.data.attempts,
+      pagination: res.meta.pagination ?? { current_page: 1, per_page: 15, total: res.data.attempts.length, last_page: 1 },
+    }
+  },
+
+  getResult: async (
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<{ result: AdminResult; breakdown: AdminResultBreakdownItem[] }> => {
+    const res = await apiGet<{ result: AdminResult; breakdown: AdminResultBreakdownItem[] }>(
+      `/admin/results/${id}`,
+      undefined,
+      { signal },
+    )
     return res.data
   },
 
   releaseResult: async (id: string, reason: string): Promise<AdminResult> => {
-    const res = await apiPost<{ result: AdminResult }>(`/admin/results/${id}/release`, { reason })
+    const res = await apiPost<{ result: AdminResult }>(
+      `/admin/results/${id}/release`,
+      { reason },
+      { idempotencyKey: createIdempotencyKey() },
+    )
     return res.data.result
   },
 
   withholdResult: async (id: string, reason: string): Promise<AdminResult> => {
-    const res = await apiPost<{ result: AdminResult }>(`/admin/results/${id}/withhold`, { reason })
+    const res = await apiPost<{ result: AdminResult }>(
+      `/admin/results/${id}/withhold`,
+      { reason },
+      { idempotencyKey: createIdempotencyKey() },
+    )
     return res.data.result
   },
 
-  exportResultsCsv: async (params: { search?: string; exam_id?: string; visibility?: string }): Promise<void> => {
-    await downloadCsv('/admin/results/export', params, 'student-results.csv')
+  voidAttempt: async (id: string, reason: string): Promise<void> => {
+    await apiPost(
+      `/admin/attempts/${id}/void`,
+      { reason },
+      { idempotencyKey: createIdempotencyKey() },
+    )
   },
 
-  getExamReport: async (examId: string): Promise<ExamAnalyticsReport> => {
-    const res = await apiGet<ExamAnalyticsReport>(`/admin/reports/exams/${examId}`)
+  exportResultsCsv: async (
+    params: { search?: string; exam_id?: string; visibility?: string },
+    signal?: AbortSignal,
+  ): Promise<void> => {
+    await downloadCsv('/admin/results/export', params, 'student-results.csv', signal)
+  },
+
+  getExamReport: async (examId: string, signal?: AbortSignal): Promise<ExamAnalyticsReport> => {
+    const res = await apiGet<ExamAnalyticsReport>(`/admin/reports/exams/${examId}`, undefined, { signal })
     return res.data
   },
 
-  getOperations: async (): Promise<AdminOperationsPayload> => {
-    const res = await apiGet<AdminOperationsPayload>('/admin/ops')
+  getOperations: async (signal?: AbortSignal): Promise<AdminOperationsPayload> => {
+    const res = await apiGet<AdminOperationsPayload>('/admin/ops', undefined, { signal })
     return res.data
   },
 
   reconcileOverdue: async (): Promise<{ reconciled_count: number }> => {
-    const res = await apiPost<{ reconciled_count: number }>('/admin/ops/reconcile-overdue')
+    const res = await apiPost<{ reconciled_count: number }>('/admin/ops/reconcile-overdue', undefined, {
+      idempotencyKey: createIdempotencyKey(),
+    })
     return res.data
   },
 
   releaseDueResults: async (): Promise<{ released_count: number }> => {
-    const res = await apiPost<{ released_count: number }>('/admin/ops/release-due-results')
+    const res = await apiPost<{ released_count: number }>('/admin/ops/release-due-results', undefined, {
+      idempotencyKey: createIdempotencyKey(),
+    })
     return res.data
   },
 
-  listStudents: async (params: { page?: number; search?: string; status?: string }): Promise<PaginatedResult<AdminStudentSummary>> => {
-    const res = await apiGet<{ students: AdminStudentSummary[] }>('/admin/students', params)
+  listStudents: async (
+    params: { page?: number; search?: string; status?: string },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<AdminStudentSummary>> => {
+    const res = await apiGet<{ students: AdminStudentSummary[] }>('/admin/students', params, { signal })
     return {
       items: res.data.students,
       pagination: res.meta.pagination ?? { current_page: 1, per_page: 15, total: res.data.students.length, last_page: 1 },
     }
+  },
+
+  getStudent: async (id: string, signal?: AbortSignal): Promise<AdminStudentDetail> => {
+    const res = await apiGet<AdminStudentDetail>(`/admin/students/${id}`, undefined, { signal })
+    return res.data
   },
 
   suspendStudent: async (id: string, reason: string): Promise<void> => {
@@ -483,8 +613,8 @@ export const adminApi = {
     await apiPost(`/admin/students/${id}/deactivate`, { reason })
   },
 
-  listAdmins: async (): Promise<AdminAccountSummary[]> => {
-    const res = await apiGet<{ admins: AdminAccountSummary[] }>('/admin/admins')
+  listAdmins: async (signal?: AbortSignal): Promise<AdminAccountSummary[]> => {
+    const res = await apiGet<{ admins: AdminAccountSummary[] }>('/admin/admins', undefined, { signal })
     return res.data.admins
   },
 
@@ -494,11 +624,14 @@ export const adminApi = {
     password: string
     password_confirmation: string
   }): Promise<void> => {
-    await apiPost('/admin/admins', payload)
+    await apiPost('/admin/admins', payload, { idempotencyKey: createIdempotencyKey() })
   },
 
-  listAuditLogs: async (params: { page?: number; action?: string; outcome?: string }): Promise<PaginatedResult<AdminAuditEntry>> => {
-    const res = await apiGet<{ audit_logs: AdminAuditEntry[] }>('/admin/audit-logs', params)
+  listAuditLogs: async (
+    params: { page?: number; action?: string; outcome?: string },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<AdminAuditEntry>> => {
+    const res = await apiGet<{ audit_logs: AdminAuditEntry[] }>('/admin/audit-logs', params, { signal })
     return {
       items: res.data.audit_logs,
       pagination: res.meta.pagination ?? { current_page: 1, per_page: 25, total: res.data.audit_logs.length, last_page: 1 },

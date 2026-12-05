@@ -31,7 +31,7 @@ export function ExamAnalyticsPage() {
 
   const reportQuery = useQuery({
     queryKey: queryKeys.admin.examReport(examId ?? ''),
-    queryFn: () => adminApi.getExamReport(examId!),
+    queryFn: ({ signal }) => adminApi.getExamReport(examId!, signal),
     enabled: Boolean(examId),
   })
 

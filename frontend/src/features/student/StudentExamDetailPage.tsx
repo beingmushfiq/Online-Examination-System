@@ -32,7 +32,7 @@ export function StudentExamDetailPage() {
 
   const examQuery = useQuery({
     queryKey: queryKeys.student.exam(examId ?? ''),
-    queryFn: () => studentApi.getExam(examId!),
+    queryFn: ({ signal }) => studentApi.getExam(examId!, signal),
     enabled: Boolean(examId),
   })
 

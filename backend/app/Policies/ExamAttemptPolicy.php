@@ -16,4 +16,14 @@ final class ExamAttemptPolicy
     {
         return $user->isStudent() && $attempt->user_id === $user->id;
     }
+
+    public function manageAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function void(User $user, ExamAttempt $attempt): bool
+    {
+        return $user->isAdmin();
+    }
 }

@@ -11,4 +11,14 @@ final class ResultPolicy
     {
         return $user->isAdmin() || $result->user_id === $user->id;
     }
+
+    public function manageAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function manageVisibility(User $user, Result $result): bool
+    {
+        return $user->isAdmin();
+    }
 }

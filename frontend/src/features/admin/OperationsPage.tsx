@@ -27,7 +27,7 @@ export function OperationsPage() {
 
   const opsQuery = useQuery({
     queryKey: queryKeys.admin.operations,
-    queryFn: adminApi.getOperations,
+    queryFn: ({ signal }) => adminApi.getOperations(signal),
   })
 
   const handleReconcile = async () => {

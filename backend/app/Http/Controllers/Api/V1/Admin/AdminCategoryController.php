@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class AdminCategoryController
 {
@@ -20,6 +21,8 @@ final class AdminCategoryController
 
     public function index(Request $request): JsonResponse
     {
+        Gate::authorize('manageAny', Category::class);
+
         $categories = Category::query()
             ->withCount('questions')
             ->orderBy('name')
@@ -34,6 +37,8 @@ final class AdminCategoryController
 
     public function store(StoreCategoryRequest $request): JsonResponse
     {
+        Gate::authorize('manageAny', Category::class);
+
         /** @var User $actor */
         $actor = $request->user();
         /** @var array{name: string, description?: string|null} $validated */
@@ -51,6 +56,8 @@ final class AdminCategoryController
 
     public function update(UpdateCategoryRequest $request, Category $category): JsonResponse
     {
+        Gate::authorize('manage', $category);
+
         /** @var User $actor */
         $actor = $request->user();
         /** @var array{name?: string, description?: string|null} $validated */
@@ -67,6 +74,8 @@ final class AdminCategoryController
 
     public function destroy(Request $request, Category $category): JsonResponse
     {
+        Gate::authorize('manage', $category);
+
         /** @var User $actor */
         $actor = $request->user();
         $this->categoryService->delete($category, $actor);

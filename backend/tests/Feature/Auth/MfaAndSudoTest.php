@@ -84,7 +84,7 @@ test('mandatory admin MFA blocks admin endpoints until enrolled', function (): v
 
     $this->actingAs($admin, 'web');
 
-    $this->withHeaders(spaHeaders())->getJson('/api/v1/admin/status')
+    $this->withHeaders(spaHeaders())->getJson('/api/v1/admin/dashboard')
         ->assertStatus(403)
         ->assertJsonPath('code', 'MFA_ENROLLMENT_REQUIRED');
 });
@@ -94,7 +94,7 @@ test('sudo mode grants elevated access for 15 minutes and expires cleanly', func
 
     $this->actingAs($admin, 'web');
 
-    $this->withHeaders(spaHeaders())->postJson('/api/v1/admin/sudo-check')
+    $this->withHeaders(spaHeaders())->postJson('/api/v1/admin/ops/reconcile-overdue')
         ->assertStatus(403)
         ->assertJsonPath('code', 'SUDO_REQUIRED');
 
@@ -102,13 +102,13 @@ test('sudo mode grants elevated access for 15 minutes and expires cleanly', func
         'password' => 'AdminPass123',
     ])->assertOk()->assertJsonPath('data.sudo_active', true);
 
-    $this->withHeaders(spaHeaders())->postJson('/api/v1/admin/sudo-check')
+    $this->withHeaders(spaHeaders())->postJson('/api/v1/admin/ops/reconcile-overdue')
         ->assertOk()
-        ->assertJsonPath('data.sudo_verified', true);
+        ->assertJsonPath('data.reconciled_count', 0);
 
     $this->travel(16)->minutes();
 
-    $this->withHeaders(spaHeaders())->postJson('/api/v1/admin/sudo-check')
+    $this->withHeaders(spaHeaders())->postJson('/api/v1/admin/ops/reconcile-overdue')
         ->assertStatus(403)
         ->assertJsonPath('code', 'SUDO_REQUIRED');
 });

@@ -21,6 +21,7 @@ export const queryKeys = {
     exam: (id: string) => ['admin', 'exam', id] as const,
     examDraft: (id: string) => ['admin', 'exam', id, 'draft'] as const,
     results: (filters?: Record<string, unknown>) => ['admin', 'results', filters ?? {}] as const,
+    attempts: (filters?: Record<string, unknown>) => ['admin', 'attempts', filters ?? {}] as const,
     result: (id: string) => ['admin', 'result', id] as const,
     examReport: (id: string) => ['admin', 'report', id] as const,
     students: (filters?: Record<string, unknown>) => ['admin', 'students', filters ?? {}] as const,

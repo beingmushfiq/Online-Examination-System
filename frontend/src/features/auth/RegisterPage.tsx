@@ -13,6 +13,7 @@ import type { RegisterFormValues } from './schemas'
 
 export function RegisterPage() {
   const [formError, setFormError] = useState<string | null>(null)
+  const [verificationNotice, setVerificationNotice] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
@@ -28,8 +29,14 @@ export function RegisterPage() {
 
   const mutation = useMutation({
     mutationFn: (values: RegisterFormValues) => authApi.register(values),
-    onSuccess: (user) => {
-      queryClient.setQueryData(queryKeys.auth.me, user)
+    onSuccess: (result) => {
+      if (result.verification_required || !result.user) {
+        setVerificationNotice(
+          result.message || 'Account created. Verify your email address before signing in.',
+        )
+        return
+      }
+      queryClient.setQueryData(queryKeys.auth.me, result.user)
       navigate('/student', { replace: true })
     },
     onError: (err: unknown) => {
@@ -74,6 +81,17 @@ export function RegisterPage() {
         className="space-y-4"
         noValidate
       >
+        {verificationNotice && (
+          <div
+            role="status"
+            className="rounded-md border border-success/30 bg-success-soft px-3.5 py-2.5 text-sm text-success"
+          >
+            {verificationNotice}{' '}
+            <Link to="/login" className="font-medium underline">
+              Go to sign in
+            </Link>
+          </div>
+        )}
         {formError && (
           <div
             role="alert"

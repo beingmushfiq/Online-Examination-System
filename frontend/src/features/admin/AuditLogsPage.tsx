@@ -41,7 +41,7 @@ export function AuditLogsPage() {
 
   const logsQuery = useQuery({
     queryKey: queryKeys.admin.auditLogs(filters),
-    queryFn: () => adminApi.listAuditLogs(filters),
+    queryFn: ({ signal }) => adminApi.listAuditLogs(filters, signal),
   })
 
   return (

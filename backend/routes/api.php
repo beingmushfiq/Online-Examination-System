@@ -8,7 +8,6 @@ use App\Http\Controllers\Api\V1\Admin\AdminOperationsController;
 use App\Http\Controllers\Api\V1\Admin\AdminQuestionController;
 use App\Http\Controllers\Api\V1\Admin\AdminResultController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
-use App\Http\Controllers\Api\V1\AdminProbeController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MfaController;
@@ -54,7 +53,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/dashboard', [StudentDashboardController::class, 'index']);
             Route::get('/exams', [StudentExamController::class, 'index']);
             Route::get('/exams/{exam}', [StudentExamController::class, 'show']);
-            Route::post('/exams/{exam}/attempts', [StudentAttemptController::class, 'start']);
+            Route::post('/exams/{exam}/attempts', [StudentAttemptController::class, 'start'])->middleware('idempotent');
 
             Route::get('/attempts/{attempt}', [StudentAttemptController::class, 'show']);
             Route::post('/attempts/{attempt}/lease', [StudentAttemptController::class, 'acquireLease']);
@@ -62,7 +61,7 @@ Route::prefix('v1')->group(function (): void {
             Route::put('/attempts/{attempt}/answers/{attemptQuestion}', [StudentAttemptController::class, 'saveAnswer'])
                 ->middleware('throttle:answer-save')
                 ->withoutMiddleware('throttle:api');
-            Route::post('/attempts/{attempt}/submit', [StudentAttemptController::class, 'submit']);
+            Route::post('/attempts/{attempt}/submit', [StudentAttemptController::class, 'submit'])->middleware('idempotent');
 
             Route::get('/results', [StudentResultController::class, 'index']);
             Route::get('/results/{result}', [StudentResultController::class, 'show']);
@@ -74,21 +73,18 @@ Route::prefix('v1')->group(function (): void {
 
         // Admin Studio API (requires admin role + mandatory MFA when enabled)
         Route::prefix('admin')->middleware(['role:admin', 'mfa.required'])->group(function (): void {
-            Route::get('/status', [AdminProbeController::class, 'status']);
-            Route::post('/sudo-check', [AdminProbeController::class, 'sudoCheck'])->middleware('sudo');
-
             Route::get('/dashboard', [AdminDashboardController::class, 'index']);
             Route::get('/audit-logs', [AdminDashboardController::class, 'auditLogs']);
 
             Route::get('/categories', [AdminCategoryController::class, 'index']);
-            Route::post('/categories', [AdminCategoryController::class, 'store']);
+            Route::post('/categories', [AdminCategoryController::class, 'store'])->middleware('idempotent');
             Route::put('/categories/{category}', [AdminCategoryController::class, 'update']);
             Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
 
             Route::get('/questions', [AdminQuestionController::class, 'index']);
-            Route::post('/questions', [AdminQuestionController::class, 'store']);
+            Route::post('/questions', [AdminQuestionController::class, 'store'])->middleware('idempotent');
             Route::get('/questions/export', [AdminQuestionController::class, 'exportCsv']);
-            Route::post('/questions/import', [AdminQuestionController::class, 'importCsv']);
+            Route::post('/questions/import', [AdminQuestionController::class, 'importCsv'])->middleware('idempotent');
             Route::get('/questions/{question}', [AdminQuestionController::class, 'show']);
             Route::put('/questions/{question}', [AdminQuestionController::class, 'update']);
             Route::delete('/questions/{question}', [AdminQuestionController::class, 'destroy']);
@@ -96,23 +92,23 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/questions/{question}/restore', [AdminQuestionController::class, 'restore']);
 
             Route::get('/exams', [AdminExamController::class, 'index']);
-            Route::post('/exams', [AdminExamController::class, 'store']);
+            Route::post('/exams', [AdminExamController::class, 'store'])->middleware('idempotent');
             Route::get('/exams/{exam}', [AdminExamController::class, 'show']);
             Route::put('/exams/{exam}', [AdminExamController::class, 'updateOperational']);
             Route::get('/exams/{exam}/draft', [AdminExamController::class, 'getDraft']);
             Route::put('/exams/{exam}/draft', [AdminExamController::class, 'updateDraft']);
-            Route::post('/exams/{exam}/publish', [AdminExamController::class, 'publish']);
-            Route::post('/exams/{exam}/close', [AdminExamController::class, 'close']);
-            Route::post('/exams/{exam}/reopen', [AdminExamController::class, 'reopen']);
-            Route::post('/exams/{exam}/archive', [AdminExamController::class, 'archive']);
-            Route::get('/exams/{exam}/versions', [AdminExamController::class, 'versions']);
+            Route::post('/exams/{exam}/publish', [AdminExamController::class, 'publish'])->middleware('idempotent');
+            Route::post('/exams/{exam}/close', [AdminExamController::class, 'close'])->middleware('idempotent');
+            Route::post('/exams/{exam}/reopen', [AdminExamController::class, 'reopen'])->middleware('idempotent');
+            Route::post('/exams/{exam}/archive', [AdminExamController::class, 'archive'])->middleware('idempotent');
 
             Route::get('/results', [AdminResultController::class, 'index']);
             Route::get('/results/export', [AdminResultController::class, 'exportCsv']);
             Route::get('/results/{result}', [AdminResultController::class, 'show']);
-            Route::post('/results/{result}/release', [AdminResultController::class, 'release'])->middleware('sudo');
-            Route::post('/results/{result}/withhold', [AdminResultController::class, 'withhold'])->middleware('sudo');
-            Route::post('/attempts/{attempt}/void', [AdminResultController::class, 'voidAttempt'])->middleware('sudo');
+            Route::post('/results/{result}/release', [AdminResultController::class, 'release'])->middleware(['sudo', 'idempotent']);
+            Route::post('/results/{result}/withhold', [AdminResultController::class, 'withhold'])->middleware(['sudo', 'idempotent']);
+            Route::get('/attempts', [AdminResultController::class, 'attempts']);
+            Route::post('/attempts/{attempt}/void', [AdminResultController::class, 'voidAttempt'])->middleware(['sudo', 'idempotent']);
             Route::get('/reports/exams/{exam}', [AdminResultController::class, 'examReport']);
 
             Route::get('/students', [AdminUserController::class, 'students']);
@@ -122,11 +118,11 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/students/{user}/deactivate', [AdminUserController::class, 'deactivate'])->middleware('sudo');
 
             Route::get('/admins', [AdminUserController::class, 'admins']);
-            Route::post('/admins', [AdminUserController::class, 'createAdmin'])->middleware('sudo');
+            Route::post('/admins', [AdminUserController::class, 'createAdmin'])->middleware(['sudo', 'idempotent']);
 
             Route::get('/ops', [AdminOperationsController::class, 'index']);
-            Route::post('/ops/reconcile-overdue', [AdminOperationsController::class, 'reconcileOverdue'])->middleware('sudo');
-            Route::post('/ops/release-due-results', [AdminOperationsController::class, 'releaseDueResults'])->middleware('sudo');
+            Route::post('/ops/reconcile-overdue', [AdminOperationsController::class, 'reconcileOverdue'])->middleware(['sudo', 'idempotent']);
+            Route::post('/ops/release-due-results', [AdminOperationsController::class, 'releaseDueResults'])->middleware(['sudo', 'idempotent']);
         });
     });
 });

@@ -19,4 +19,14 @@ final class ExamPolicy
     {
         return $user->isStudent() && $exam->status === ExamStatus::Published;
     }
+
+    public function manageAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function manage(User $user, Exam $exam): bool
+    {
+        return $user->isAdmin();
+    }
 }

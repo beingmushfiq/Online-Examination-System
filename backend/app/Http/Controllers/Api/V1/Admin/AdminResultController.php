@@ -6,10 +6,13 @@ use App\Domain\Attempts\AttemptLifecycleService;
 use App\Domain\Audit\AuditLogger;
 use App\Domain\Results\ResultReleaseService;
 use App\Domain\Support\CsvSanitizer;
+use App\Domain\Support\SqlLike;
 use App\Enums\AuditAction;
 use App\Enums\AuditOutcome;
 use App\Http\ApiResponse;
 use App\Http\Requests\Admin\ActionReasonRequest;
+use App\Http\Requests\Admin\FilterAttemptsRequest;
+use App\Http\Requests\Admin\FilterResultsRequest;
 use App\Http\Resources\Admin\AdminResultResource;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
@@ -21,6 +24,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 final class AdminResultController
 {
@@ -30,9 +34,11 @@ final class AdminResultController
         private readonly AuditLogger $auditLogger,
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(FilterResultsRequest $request): JsonResponse
     {
-        $perPage = min(50, max(1, (int) $request->query('per_page', 15)));
+        Gate::authorize('manageAny', Result::class);
+
+        $perPage = $request->perPage(15, 50);
         $paginator = $this->filteredQuery($request)->orderByDesc('submitted_at')->paginate($perPage);
 
         return ApiResponse::success(
@@ -50,8 +56,74 @@ final class AdminResultController
         );
     }
 
+    public function attempts(FilterAttemptsRequest $request): JsonResponse
+    {
+        Gate::authorize('manageAny', ExamAttempt::class);
+
+        $search = $request->searchTerm();
+        $examId = $request->trimmedString('exam_id');
+        $status = $request->trimmedString('status');
+        $perPage = $request->perPage(15, 50);
+
+        $query = ExamAttempt::query()->with(['user', 'exam', 'version']);
+
+        if ($search !== '') {
+            $pattern = SqlLike::containsPattern($search);
+            $query->whereHas('user', fn (Builder $q) => $q
+                ->whereRaw(SqlLike::expression('name'), [$pattern])
+                ->orWhereRaw(SqlLike::expression('email'), [$pattern]));
+        }
+        if ($examId !== '') {
+            $query->whereHas('exam', fn (Builder $q) => $q->where('public_id', $examId));
+        }
+        if ($status !== '') {
+            $query->where('status', $status);
+        }
+
+        $paginator = $query->orderByDesc('started_at')->paginate($perPage);
+
+        $attempts = collect($paginator->items())->map(static fn (ExamAttempt $a): array => [
+            'id' => $a->public_id,
+            'attempt_number' => $a->attempt_number,
+            'status' => $a->status->value,
+            'started_at' => $a->started_at->toIso8601ZuluString(),
+            'expires_at' => $a->expires_at->toIso8601ZuluString(),
+            'submitted_at' => $a->submitted_at?->toIso8601ZuluString(),
+            'void_reason' => $a->void_reason,
+            'voided_at' => $a->voided_at?->toIso8601ZuluString(),
+            'student' => $a->user ? [
+                'id' => $a->user->public_id,
+                'name' => $a->user->name,
+                'email' => $a->user->email,
+                'status' => $a->user->status->value,
+            ] : null,
+            'exam' => $a->exam ? [
+                'id' => $a->exam->public_id,
+                'slug' => $a->exam->slug,
+                'title' => $a->version?->title,
+                'version_number' => $a->version?->version_number,
+            ] : null,
+        ])->all();
+
+        return ApiResponse::success(
+            ['attempts' => $attempts],
+            'Examination attempts retrieved.',
+            extraMeta: [
+                'pagination' => [
+                    'current_page' => $paginator->currentPage(),
+                    'per_page' => $paginator->perPage(),
+                    'total' => $paginator->total(),
+                    'last_page' => $paginator->lastPage(),
+                ],
+            ],
+            request: $request,
+        );
+    }
+
     public function show(Request $request, Result $result): JsonResponse
     {
+        Gate::authorize('view', $result);
+
         $result->load(['attempt.attemptQuestions.versionQuestion', 'attempt.attemptQuestions.answer', 'user', 'exam', 'version']);
 
         $breakdown = [];
@@ -79,6 +151,8 @@ final class AdminResultController
 
     public function release(ActionReasonRequest $request, Result $result): JsonResponse
     {
+        Gate::authorize('manageVisibility', $result);
+
         /** @var User $actor */
         $actor = $request->user();
         $updated = $this->releaseService->release($result, $actor, (string) $request->validated('reason'));
@@ -93,6 +167,8 @@ final class AdminResultController
 
     public function withhold(ActionReasonRequest $request, Result $result): JsonResponse
     {
+        Gate::authorize('manageVisibility', $result);
+
         /** @var User $actor */
         $actor = $request->user();
         $updated = $this->releaseService->withhold($result, $actor, (string) $request->validated('reason'));
@@ -107,6 +183,8 @@ final class AdminResultController
 
     public function voidAttempt(ActionReasonRequest $request, ExamAttempt $attempt): JsonResponse
     {
+        Gate::authorize('void', $attempt);
+
         /** @var User $actor */
         $actor = $request->user();
         $voided = $this->attemptLifecycleService->voidAttempt($attempt, $actor, (string) $request->validated('reason'));
@@ -121,8 +199,10 @@ final class AdminResultController
         ], 'Attempt voided.', request: $request);
     }
 
-    public function exportCsv(Request $request): Response
+    public function exportCsv(FilterResultsRequest $request): Response
     {
+        Gate::authorize('manageAny', Result::class);
+
         /** @var User $actor */
         $actor = $request->user();
         $rows = $this->filteredQuery($request)
@@ -185,6 +265,8 @@ final class AdminResultController
 
     public function examReport(Request $request, Exam $exam): JsonResponse
     {
+        Gate::authorize('manage', $exam);
+
         $exam->load(['currentVersion.versionQuestions.question']);
         $version = $exam->currentVersion;
 
@@ -317,18 +399,21 @@ final class AdminResultController
     /**
      * @return Builder<Result>
      */
-    private function filteredQuery(Request $request): Builder
+    private function filteredQuery(FilterResultsRequest $request): Builder
     {
-        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
-        $examId = is_string($request->query('exam_id')) ? trim($request->query('exam_id')) : '';
-        $visibility = is_string($request->query('visibility')) ? trim($request->query('visibility')) : '';
-        $dateFrom = is_string($request->query('date_from')) ? trim($request->query('date_from')) : '';
-        $dateTo = is_string($request->query('date_to')) ? trim($request->query('date_to')) : '';
+        $search = $request->searchTerm();
+        $examId = $request->trimmedString('exam_id');
+        $visibility = $request->trimmedString('visibility');
+        $dateFrom = $request->trimmedString('date_from');
+        $dateTo = $request->trimmedString('date_to');
 
         $query = Result::query()->with(['attempt', 'user', 'exam', 'version']);
 
         if ($search !== '') {
-            $query->whereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+            $pattern = SqlLike::containsPattern($search);
+            $query->whereHas('user', fn (Builder $q) => $q
+                ->whereRaw(SqlLike::expression('name'), [$pattern])
+                ->orWhereRaw(SqlLike::expression('email'), [$pattern]));
         }
         if ($examId !== '') {
             $query->whereHas('exam', fn ($q) => $q->where('public_id', $examId));

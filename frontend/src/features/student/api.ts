@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut } from '@/lib/api/client'
+import { apiGet, apiPost, apiPut, createIdempotencyKey } from '@/lib/api/client'
 import type { ApiMeta } from '@/lib/api/types'
 
 export type AvailabilityState = 'available' | 'upcoming' | 'ended' | 'closed' | 'draft' | 'archived'
@@ -131,35 +131,48 @@ export interface PaginatedResult<T> {
 }
 
 export const studentApi = {
-  dashboard: async (): Promise<StudentDashboardPayload> => {
-    const res = await apiGet<StudentDashboardPayload>('/student/dashboard')
+  dashboard: async (signal?: AbortSignal): Promise<StudentDashboardPayload> => {
+    const res = await apiGet<StudentDashboardPayload>('/student/dashboard', undefined, { signal })
     return res.data
   },
 
-  listExams: async (params: {
-    page?: number
-    search?: string
-    availability?: string
-  }): Promise<PaginatedResult<StudentExam>> => {
-    const res = await apiGet<{ exams: StudentExam[] }>('/student/exams', params)
+  listExams: async (
+    params: {
+      page?: number
+      search?: string
+      availability?: string
+    },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<StudentExam>> => {
+    const res = await apiGet<{ exams: StudentExam[] }>('/student/exams', params, { signal })
     return {
       items: res.data.exams,
       pagination: res.meta.pagination ?? { current_page: 1, per_page: 12, total: res.data.exams.length, last_page: 1 },
     }
   },
 
-  getExam: async (examId: string): Promise<StudentExam> => {
-    const res = await apiGet<{ exam: StudentExam }>(`/student/exams/${examId}`)
+  getExam: async (examId: string, signal?: AbortSignal): Promise<StudentExam> => {
+    const res = await apiGet<{ exam: StudentExam }>(`/student/exams/${examId}`, undefined, { signal })
     return res.data.exam
   },
 
-  startAttempt: async (examId: string): Promise<{ attempt: StudentAttempt; serverTime: string }> => {
-    const res = await apiPost<{ attempt: StudentAttempt }>(`/student/exams/${examId}/attempts`)
+  startAttempt: async (
+    examId: string,
+    idempotencyKey?: string,
+  ): Promise<{ attempt: StudentAttempt; serverTime: string }> => {
+    const res = await apiPost<{ attempt: StudentAttempt }>(
+      `/student/exams/${examId}/attempts`,
+      undefined,
+      { idempotencyKey: idempotencyKey ?? createIdempotencyKey() },
+    )
     return { attempt: res.data.attempt, serverTime: res.meta.server_time }
   },
 
-  getAttempt: async (attemptId: string): Promise<{ attempt: StudentAttempt; serverTime: string }> => {
-    const res = await apiGet<{ attempt: StudentAttempt }>(`/student/attempts/${attemptId}`)
+  getAttempt: async (
+    attemptId: string,
+    signal?: AbortSignal,
+  ): Promise<{ attempt: StudentAttempt; serverTime: string }> => {
+    const res = await apiGet<{ attempt: StudentAttempt }>(`/student/attempts/${attemptId}`, undefined, { signal })
     return { attempt: res.data.attempt, serverTime: res.meta.server_time }
   },
 
@@ -175,7 +188,7 @@ export const studentApi = {
   },
 
   heartbeatLease: async (attemptId: string, leaseToken: string): Promise<void> => {
-    await apiPut(`/student/attempts/${attemptId}/lease`, {}, { 'X-Attempt-Lease': leaseToken })
+    await apiPut(`/student/attempts/${attemptId}/lease`, {}, { headers: { 'X-Attempt-Lease': leaseToken } })
   },
 
   saveAnswer: async (
@@ -192,7 +205,7 @@ export const studentApi = {
     }>(
       `/student/attempts/${attemptId}/answers/${questionId}`,
       payload,
-      leaseToken ? { 'X-Attempt-Lease': leaseToken } : undefined,
+      leaseToken ? { headers: { 'X-Attempt-Lease': leaseToken } } : undefined,
     )
     return res.data
   },
@@ -201,30 +214,43 @@ export const studentApi = {
     attemptId: string,
     trigger: 'manual' | 'client_timer' = 'manual',
     leaseToken: string | null = null,
+    idempotencyKey?: string,
   ): Promise<{ result: StudentResult }> => {
     const res = await apiPost<{ result: StudentResult }>(
       `/student/attempts/${attemptId}/submit`,
       { trigger },
-      leaseToken ? { 'X-Attempt-Lease': leaseToken } : undefined,
+      {
+        ...(leaseToken ? { headers: { 'X-Attempt-Lease': leaseToken } } : {}),
+        idempotencyKey: idempotencyKey ?? createIdempotencyKey(),
+      },
     )
     return res.data
   },
 
-  listResults: async (params: { page?: number; search?: string }): Promise<PaginatedResult<StudentResult>> => {
-    const res = await apiGet<{ results: StudentResult[] }>('/student/results', params)
+  listResults: async (
+    params: { page?: number; search?: string },
+    signal?: AbortSignal,
+  ): Promise<PaginatedResult<StudentResult>> => {
+    const res = await apiGet<{ results: StudentResult[] }>('/student/results', params, { signal })
     return {
       items: res.data.results,
       pagination: res.meta.pagination ?? { current_page: 1, per_page: 15, total: res.data.results.length, last_page: 1 },
     }
   },
 
-  getResult: async (resultId: string): Promise<StudentResult> => {
-    const res = await apiGet<{ result: StudentResult }>(`/student/results/${resultId}`)
+  getResult: async (resultId: string, signal?: AbortSignal): Promise<StudentResult> => {
+    const res = await apiGet<{ result: StudentResult }>(`/student/results/${resultId}`, undefined, { signal })
     return res.data.result
   },
 
-  listNotifications: async (): Promise<{ notifications: StudentNotification[]; unread_count: number }> => {
-    const res = await apiGet<{ notifications: StudentNotification[]; unread_count: number }>('/student/notifications')
+  listNotifications: async (
+    signal?: AbortSignal,
+  ): Promise<{ notifications: StudentNotification[]; unread_count: number }> => {
+    const res = await apiGet<{ notifications: StudentNotification[]; unread_count: number }>(
+      '/student/notifications',
+      undefined,
+      { signal },
+    )
     return res.data
   },
 

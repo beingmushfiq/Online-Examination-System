@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Questions\QuestionCsvService;
 use App\Domain\Questions\QuestionService;
+use App\Domain\Support\SqlLike;
 use App\Http\ApiResponse;
+use App\Http\Requests\Admin\FilterQuestionsRequest;
+use App\Http\Requests\Admin\ImportQuestionsCsvRequest;
 use App\Http\Requests\Admin\StoreQuestionRequest;
 use App\Http\Requests\Admin\UpdateQuestionRequest;
 use App\Http\Resources\Admin\AdminQuestionResource;
@@ -14,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 
 final class AdminQuestionController
 {
@@ -23,9 +26,11 @@ final class AdminQuestionController
         private readonly QuestionCsvService $csvService,
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(FilterQuestionsRequest $request): JsonResponse
     {
-        $perPage = min(50, max(1, (int) $request->query('per_page', 15)));
+        Gate::authorize('manageAny', Question::class);
+
+        $perPage = $request->perPage(15, 50);
         $paginator = $this->filteredQuery($request)->orderByDesc('created_at')->paginate($perPage);
 
         return ApiResponse::success(
@@ -45,6 +50,8 @@ final class AdminQuestionController
 
     public function store(StoreQuestionRequest $request): JsonResponse
     {
+        Gate::authorize('manageAny', Question::class);
+
         /** @var User $actor */
         $actor = $request->user();
         $validated = $request->validated();
@@ -63,6 +70,8 @@ final class AdminQuestionController
 
     public function show(Request $request, Question $question): JsonResponse
     {
+        Gate::authorize('manage', $question);
+
         $question->load('category');
 
         return ApiResponse::success(
@@ -74,6 +83,8 @@ final class AdminQuestionController
 
     public function update(UpdateQuestionRequest $request, Question $question): JsonResponse
     {
+        Gate::authorize('manage', $question);
+
         /** @var User $actor */
         $actor = $request->user();
         $validated = $request->validated();
@@ -94,6 +105,8 @@ final class AdminQuestionController
 
     public function destroy(Request $request, Question $question): JsonResponse
     {
+        Gate::authorize('manage', $question);
+
         /** @var User $actor */
         $actor = $request->user();
         $this->questionService->deleteOrReject($question, $actor);
@@ -103,6 +116,8 @@ final class AdminQuestionController
 
     public function archive(Request $request, Question $question): JsonResponse
     {
+        Gate::authorize('manage', $question);
+
         /** @var User $actor */
         $actor = $request->user();
         $archived = $this->questionService->archive($question, $actor);
@@ -116,6 +131,8 @@ final class AdminQuestionController
 
     public function restore(Request $request, Question $question): JsonResponse
     {
+        Gate::authorize('manage', $question);
+
         /** @var User $actor */
         $actor = $request->user();
         $restored = $this->questionService->restore($question, $actor);
@@ -127,19 +144,14 @@ final class AdminQuestionController
         );
     }
 
-    public function importCsv(Request $request): JsonResponse
+    public function importCsv(ImportQuestionsCsvRequest $request): JsonResponse
     {
+        Gate::authorize('manageAny', Question::class);
+
         /** @var User $actor */
         $actor = $request->user();
-        $dryRun = filter_var($request->input('dry_run', true), FILTER_VALIDATE_BOOLEAN);
-
-        $csvContent = '';
-        $uploaded = $request->file('file');
-        if ($uploaded instanceof UploadedFile) {
-            $csvContent = (string) $uploaded->getContent();
-        } elseif (is_string($request->input('csv'))) {
-            $csvContent = (string) $request->input('csv');
-        }
+        $dryRun = $request->isDryRun();
+        $csvContent = $request->resolveCsvContent();
 
         $report = $this->csvService->import($csvContent, $actor, $dryRun);
 
@@ -151,8 +163,10 @@ final class AdminQuestionController
         );
     }
 
-    public function exportCsv(Request $request): Response
+    public function exportCsv(FilterQuestionsRequest $request): Response
     {
+        Gate::authorize('manageAny', Question::class);
+
         /** @var User $actor */
         $actor = $request->user();
         $questions = $this->filteredQuery($request)
@@ -172,22 +186,23 @@ final class AdminQuestionController
     /**
      * @return Builder<Question>
      */
-    private function filteredQuery(Request $request): Builder
+    private function filteredQuery(FilterQuestionsRequest $request): Builder
     {
-        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
-        $categoryPublicId = is_string($request->query('category_id')) ? trim($request->query('category_id')) : '';
-        $difficulty = is_string($request->query('difficulty')) ? trim($request->query('difficulty')) : '';
-        $status = is_string($request->query('status')) ? trim($request->query('status')) : '';
+        $search = $request->searchTerm();
+        $categoryPublicId = $request->trimmedString('category_id');
+        $difficulty = $request->trimmedString('difficulty');
+        $status = $request->trimmedString('status');
 
         $query = Question::query()->with('category');
 
         if ($search !== '') {
-            $query->where(function ($q) use ($search): void {
-                $q->where('question_text', 'like', "%{$search}%")
-                    ->orWhere('option_a', 'like', "%{$search}%")
-                    ->orWhere('option_b', 'like', "%{$search}%")
-                    ->orWhere('option_c', 'like', "%{$search}%")
-                    ->orWhere('option_d', 'like', "%{$search}%");
+            $pattern = SqlLike::containsPattern($search);
+            $query->where(function (Builder $q) use ($pattern): void {
+                $q->whereRaw(SqlLike::expression('question_text'), [$pattern])
+                    ->orWhereRaw(SqlLike::expression('option_a'), [$pattern])
+                    ->orWhereRaw(SqlLike::expression('option_b'), [$pattern])
+                    ->orWhereRaw(SqlLike::expression('option_c'), [$pattern])
+                    ->orWhereRaw(SqlLike::expression('option_d'), [$pattern]);
             });
         }
         if ($categoryPublicId !== '') {

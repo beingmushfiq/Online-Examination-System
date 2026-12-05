@@ -4,15 +4,19 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Accounts\AccountStatusService;
 use App\Domain\Accounts\AdminProvisioningService;
+use App\Domain\Support\SqlLike;
 use App\Enums\UserRole;
 use App\Exceptions\DomainException;
 use App\Http\ApiResponse;
 use App\Http\Requests\Admin\ActionReasonRequest;
 use App\Http\Requests\Admin\CreateAdminRequest;
+use App\Http\Requests\Admin\FilterStudentsRequest;
 use App\Http\Resources\Admin\AdminResultResource;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class AdminUserController
 {
@@ -21,18 +25,23 @@ final class AdminUserController
         private readonly AdminProvisioningService $adminProvisioningService,
     ) {}
 
-    public function students(Request $request): JsonResponse
+    public function students(FilterStudentsRequest $request): JsonResponse
     {
-        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
-        $status = is_string($request->query('status')) ? trim($request->query('status')) : '';
-        $perPage = min(50, max(1, (int) $request->query('per_page', 15)));
+        Gate::authorize('viewStudents', User::class);
+
+        $search = $request->searchTerm();
+        $status = $request->trimmedString('status');
+        $perPage = $request->perPage(15, 50);
 
         $query = User::query()
             ->where('role', UserRole::Student->value)
             ->withCount(['attempts', 'results']);
 
         if ($search !== '') {
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+            $pattern = SqlLike::containsPattern($search);
+            $query->where(fn (Builder $q) => $q
+                ->whereRaw(SqlLike::expression('name'), [$pattern])
+                ->orWhereRaw(SqlLike::expression('email'), [$pattern]));
         }
         if ($status !== '') {
             $query->where('status', $status);
@@ -73,6 +82,8 @@ final class AdminUserController
             throw new DomainException('Student account not found.', 'NOT_FOUND', 404);
         }
 
+        Gate::authorize('viewStudent', $user);
+
         $results = $user->results()->with(['attempt', 'exam', 'version'])->orderByDesc('submitted_at')->limit(20)->get();
 
         return ApiResponse::success([
@@ -92,6 +103,10 @@ final class AdminUserController
 
     public function suspend(ActionReasonRequest $request, User $user): JsonResponse
     {
+        if ($user->isStudent()) {
+            Gate::authorize('manageStudentStanding', $user);
+        }
+
         /** @var User $actor */
         $actor = $request->user();
         $updated = $this->accountStatusService->suspend($user, $actor, (string) $request->validated('reason'));
@@ -103,6 +118,10 @@ final class AdminUserController
 
     public function reactivate(ActionReasonRequest $request, User $user): JsonResponse
     {
+        if ($user->isStudent()) {
+            Gate::authorize('manageStudentStanding', $user);
+        }
+
         /** @var User $actor */
         $actor = $request->user();
         $updated = $this->accountStatusService->reactivate($user, $actor, (string) $request->validated('reason'));
@@ -114,6 +133,10 @@ final class AdminUserController
 
     public function deactivate(ActionReasonRequest $request, User $user): JsonResponse
     {
+        if ($user->isStudent()) {
+            Gate::authorize('manageStudentStanding', $user);
+        }
+
         /** @var User $actor */
         $actor = $request->user();
         $updated = $this->accountStatusService->deactivate($user, $actor, (string) $request->validated('reason'));
@@ -125,6 +148,8 @@ final class AdminUserController
 
     public function admins(Request $request): JsonResponse
     {
+        Gate::authorize('manageAdmins', User::class);
+
         $admins = User::query()
             ->where('role', UserRole::Admin->value)
             ->orderBy('name')
@@ -145,6 +170,8 @@ final class AdminUserController
 
     public function createAdmin(CreateAdminRequest $request): JsonResponse
     {
+        Gate::authorize('manageAdmins', User::class);
+
         /** @var User $actor */
         $actor = $request->user();
         /** @var array{name: string, email: string, password: string} $validated */

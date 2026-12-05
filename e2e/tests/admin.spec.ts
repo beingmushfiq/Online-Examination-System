@@ -54,7 +54,7 @@ test.describe('Phase 3 Admin Studio & Historical Consistency Workflows', () => {
     page,
     browser,
   }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(120_000)
     const uniqueSuffix = Date.now()
     const categoryName = `Algorithms ${uniqueSuffix}`
     const originalPrompt = `What is the worst-case time complexity of binary search (${uniqueSuffix})?`
@@ -244,6 +244,19 @@ test.describe('Phase 3 Admin Studio & Historical Consistency Workflows', () => {
     await expect(page.getByText('MySQL Healthy')).toBeVisible()
     await page.getByRole('button', { name: 'Run Sweep' }).click()
     await expect(page.getByText(/Reconciled \d+ overdue attempt/i).first()).toBeVisible()
+
+    // Phase 9: Verify Active/Historical Attempts tab & Student Profile Drawer
+    await page.getByRole('link', { name: 'Results' }).click()
+    await page.getByRole('tab', { name: 'Examination Attempts' }).click()
+    await expect(page.getByText('No matching attempts').or(page.getByText(examTitle))).toBeVisible()
+
+    await page.getByRole('link', { name: 'Students & Admins' }).click()
+    await expect(page).toHaveURL(/\/admin\/users$/)
+    const studentRow = page.locator('tr', { hasText: 'student@oes.local' }).first()
+    await studentRow.getByRole('button', { name: 'Profile' }).click()
+    await expect(page.getByText('Student Profile & History')).toBeVisible()
+    await expect(page.getByText('Recent Examination Results')).toBeVisible()
+    await page.getByRole('button', { name: 'Close dialog' }).click()
 
     // Check Students & Admins + Audit Logs + Operations render cleanly with zero critical a11y issues (Light & Dark)
     for (const route of ['/admin', '/admin/questions', '/admin/exams', '/admin/results', '/admin/users', '/admin/audit-logs', '/admin/ops']) {

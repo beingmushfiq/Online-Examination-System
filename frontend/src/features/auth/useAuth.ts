@@ -7,9 +7,9 @@ import { authApi } from './api'
 export function useCurrentUser() {
   return useQuery<UserProfile | null, ApiError>({
     queryKey: queryKeys.auth.me,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        return await authApi.me()
+        return await authApi.me(signal)
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
           return null

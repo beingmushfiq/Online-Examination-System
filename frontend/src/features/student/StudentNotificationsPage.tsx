@@ -23,7 +23,7 @@ export function StudentNotificationsPage() {
 
   const notificationsQuery = useQuery({
     queryKey: queryKeys.student.notifications,
-    queryFn: studentApi.listNotifications,
+    queryFn: ({ signal }) => studentApi.listNotifications(signal),
   })
 
   const markReadMutation = useMutation({

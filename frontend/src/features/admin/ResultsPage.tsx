@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Award, CheckCircle2, Download, Eye, Search, ShieldAlert } from 'lucide-react'
+import { Award, Ban, CheckCircle2, Clock, Download, Eye, Search, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
 import {
   Badge,
@@ -22,6 +22,10 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Textarea,
   useToast,
 } from '@/components/ui'
@@ -30,7 +34,7 @@ import { ApiError } from '@/lib/api/error'
 import { queryKeys } from '@/lib/query/keys'
 import { formatDateTime, formatPercentage } from '@/lib/time/format'
 import { adminApi } from './api'
-import type { AdminResult } from './api'
+import type { AdminAttemptSummary, AdminResult } from './api'
 import { useSudoAction } from './useSudoAction'
 
 function visibilityTone(visibility: string): 'success' | 'warning' | 'danger' | 'neutral' {
@@ -47,16 +51,22 @@ export function ResultsPage() {
   const timezone = user?.display_timezone ?? 'UTC'
   const { runWithSudo, sudoModal } = useSudoAction()
 
+  const [activeTab, setActiveTab] = useState<'results' | 'attempts'>('results')
   const [page, setPage] = useState(1)
+  const [attemptsPage, setAttemptsPage] = useState(1)
   const [search, setSearch] = useState('')
   const [examFilter, setExamFilter] = useState('all')
   const [visibilityFilter, setVisibilityFilter] = useState('all')
+  const [attemptStatusFilter, setAttemptStatusFilter] = useState('in_progress')
 
   const [detailResultId, setDetailResultId] = useState<string | null>(null)
   const [visibilityModal, setVisibilityModal] = useState<{
     result: AdminResult
     action: 'release' | 'withhold'
   } | null>(null)
+  const [voidTarget, setVoidTarget] = useState<AdminAttemptSummary | null>(null)
+  const [voidReason, setVoidReason] = useState('')
+  const [submittingVoid, setSubmittingVoid] = useState(false)
   const [reason, setReason] = useState('')
   const [submittingVisibility, setSubmittingVisibility] = useState(false)
   const [exportingCsv, setExportingCsv] = useState(false)
@@ -68,19 +78,32 @@ export function ResultsPage() {
     ...(visibilityFilter !== 'all' ? { visibility: visibilityFilter } : {}),
   }
 
+  const attemptFilters = {
+    page: attemptsPage,
+    ...(search.trim() ? { search: search.trim() } : {}),
+    ...(examFilter !== 'all' ? { exam_id: examFilter } : {}),
+    ...(attemptStatusFilter !== 'all' ? { status: attemptStatusFilter } : {}),
+  }
+
   const examsQuery = useQuery({
     queryKey: queryKeys.admin.exams({ page: 1 }),
-    queryFn: () => adminApi.listExams({ page: 1 }),
+    queryFn: ({ signal }) => adminApi.listExams({ page: 1 }, signal),
   })
 
   const resultsQuery = useQuery({
     queryKey: queryKeys.admin.results(filters),
-    queryFn: () => adminApi.listResults(filters),
+    queryFn: ({ signal }) => adminApi.listResults(filters, signal),
+  })
+
+  const attemptsQuery = useQuery({
+    queryKey: queryKeys.admin.attempts(attemptFilters),
+    queryFn: ({ signal }) => adminApi.listAttempts(attemptFilters, signal),
+    enabled: activeTab === 'attempts',
   })
 
   const detailQuery = useQuery({
     queryKey: queryKeys.admin.result(detailResultId ?? ''),
-    queryFn: () => adminApi.getResult(detailResultId!),
+    queryFn: ({ signal }) => adminApi.getResult(detailResultId!, signal),
     enabled: Boolean(detailResultId),
   })
 
@@ -124,6 +147,34 @@ export function ResultsPage() {
     }
   }
 
+  const handleVoidSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!voidTarget || voidReason.trim().length < 3) return
+    const target = voidTarget
+    const trimmedReason = voidReason.trim()
+    setSubmittingVoid(true)
+    try {
+      await runWithSudo(async () => {
+        await adminApi.voidAttempt(target.id, trimmedReason)
+        await queryClient.invalidateQueries({ queryKey: ['admin', 'attempts'] })
+        await queryClient.invalidateQueries({ queryKey: queryKeys.admin.operations })
+        await queryClient.invalidateQueries({ queryKey: queryKeys.admin.dashboard })
+        notify({ title: 'Active attempt voided', tone: 'success' })
+        setVoidTarget(null)
+        setVoidReason('')
+      })
+    } catch (err: unknown) {
+      const apiErr = err instanceof ApiError ? err : null
+      notify({
+        title: 'Failed to void attempt',
+        description: apiErr?.message ?? 'Check status and retry.',
+        tone: 'danger',
+      })
+    } finally {
+      setSubmittingVoid(false)
+    }
+  }
+
   const handleExportResults = async () => {
     setExportingCsv(true)
     try {
@@ -154,6 +205,13 @@ export function ResultsPage() {
         }
       />
 
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v === 'attempts' ? 'attempts' : 'results')}>
+        <TabsList>
+          <TabsTrigger value="results">Evaluated Results</TabsTrigger>
+          <TabsTrigger value="attempts">Examination Attempts</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="results" className="space-y-4">
       <Card>
         <CardBody>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -164,6 +222,7 @@ export function ResultsPage() {
                 onChange={(e) => {
                   setSearch(e.target.value)
                   setPage(1)
+                  setAttemptsPage(1)
                 }}
                 placeholder="Search student name or email…"
                 className="pl-9"
@@ -177,6 +236,7 @@ export function ResultsPage() {
               onValueChange={(val) => {
                 setExamFilter(val)
                 setPage(1)
+                setAttemptsPage(1)
               }}
               options={[
                 { value: 'all', label: 'All examinations' },
@@ -310,6 +370,150 @@ export function ResultsPage() {
           </CardBody>
         </Card>
       )}
+        </TabsContent>
+
+        <TabsContent value="attempts" className="space-y-4">
+          <Card>
+            <CardBody>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="relative">
+                  <Search className="h-4 w-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                  <Input
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value)
+                      setAttemptsPage(1)
+                    }}
+                    placeholder="Search student name or email…"
+                    className="pl-9"
+                    aria-label="Search attempts by student"
+                  />
+                </div>
+
+                <Select
+                  ariaLabel="Filter attempts by examination"
+                  value={examFilter}
+                  onValueChange={(val) => {
+                    setExamFilter(val)
+                    setAttemptsPage(1)
+                  }}
+                  options={[
+                    { value: 'all', label: 'All examinations' },
+                    ...(examsQuery.data?.items ?? []).map((ex) => ({
+                      value: ex.id,
+                      label: ex.current_version?.title ?? ex.slug,
+                    })),
+                  ]}
+                />
+
+                <Select
+                  ariaLabel="Filter attempts by status"
+                  value={attemptStatusFilter}
+                  onValueChange={(val) => {
+                    setAttemptStatusFilter(val)
+                    setAttemptsPage(1)
+                  }}
+                  options={[
+                    { value: 'in_progress', label: 'In Progress' },
+                    { value: 'voided', label: 'Voided' },
+                    { value: 'submitted', label: 'Submitted' },
+                    { value: 'auto_submitted', label: 'Auto Submitted' },
+                    { value: 'all', label: 'All statuses' },
+                  ]}
+                />
+              </div>
+            </CardBody>
+          </Card>
+
+          {attemptsQuery.isLoading ? (
+            <Skeleton className="h-48" />
+          ) : attemptsQuery.error || !attemptsQuery.data ? (
+            <ErrorState error={attemptsQuery.error} onRetry={() => void attemptsQuery.refetch()} />
+          ) : attemptsQuery.data.items.length === 0 ? (
+            <EmptyState
+              icon={<Clock className="h-5 w-5" />}
+              title="No matching attempts"
+              description="Active and historical student attempts appear here for governance review."
+            />
+          ) : (
+            <Card>
+              <CardBody className="p-0">
+                <Table>
+                  <TableHead>
+                    <TableRow>
+                      <TableHeaderCell>Student</TableHeaderCell>
+                      <TableHeaderCell>Examination</TableHeaderCell>
+                      <TableHeaderCell>Status</TableHeaderCell>
+                      <TableHeaderCell>Started / Deadline</TableHeaderCell>
+                      <TableHeaderCell className="text-right">Actions</TableHeaderCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {attemptsQuery.data.items.map((attempt) => (
+                      <TableRow key={attempt.id}>
+                        <TableCell>
+                          <div className="font-medium text-ink">{attempt.student?.name ?? 'Student'}</div>
+                          <div className="text-xs text-ink-muted">{attempt.student?.email}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-ink">{attempt.exam?.title ?? 'Examination'}</div>
+                          <div className="text-xs text-ink-muted font-mono">
+                            Attempt #{attempt.attempt_number} · v{attempt.exam?.version_number ?? 1}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            tone={
+                              attempt.status === 'in_progress'
+                                ? 'warning'
+                                : attempt.status === 'voided'
+                                  ? 'danger'
+                                  : 'success'
+                            }
+                          >
+                            {attempt.status.replace('_', ' ')}
+                          </Badge>
+                          {attempt.void_reason && (
+                            <p className="text-xs text-ink-muted mt-0.5 max-w-xs truncate">{attempt.void_reason}</p>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-ink-muted">
+                          <div>Start: {formatDateTime(attempt.started_at, timezone)}</div>
+                          <div>Due: {formatDateTime(attempt.expires_at, timezone)}</div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {attempt.status === 'in_progress' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-danger hover:text-danger"
+                              onClick={() => {
+                                setVoidReason('')
+                                setVoidTarget(attempt)
+                              }}
+                            >
+                              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                              Void Attempt
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <div className="p-4 border-t border-border">
+                  <Pagination
+                    page={attemptsQuery.data.pagination.current_page}
+                    lastPage={attemptsQuery.data.pagination.last_page}
+                    total={attemptsQuery.data.pagination.total}
+                    onPageChange={setAttemptsPage}
+                  />
+                </div>
+              </CardBody>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={Boolean(detailResultId)} onOpenChange={(open) => !open && setDetailResultId(null)}>
         <DialogContent
@@ -411,6 +615,44 @@ export function ResultsPage() {
                 loading={submittingVisibility}
               >
                 {visibilityModal?.action === 'release' ? 'Confirm Release' : 'Confirm Withhold'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(voidTarget)} onOpenChange={(open) => !open && setVoidTarget(null)}>
+        <DialogContent
+          title="Void Active Attempt"
+          description="Terminates the student's active attempt without recording a score or consuming retry quota. Requires sudo confirmation."
+        >
+          <form onSubmit={(e) => void handleVoidSubmit(e)} className="space-y-4">
+            <FormField
+              id="void-reason"
+              label="Audit Reason"
+              required
+              hint="Minimum 3 characters; recorded verbatim in the security audit log."
+            >
+              <Textarea
+                id="void-reason"
+                rows={3}
+                value={voidReason}
+                onChange={(e) => setVoidReason(e.target.value)}
+                placeholder="e.g., Session lock recovery approved by proctor."
+              />
+            </FormField>
+
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setVoidTarget(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="danger"
+                disabled={voidReason.trim().length < 3}
+                loading={submittingVoid}
+              >
+                Confirm Void
               </Button>
             </div>
           </form>

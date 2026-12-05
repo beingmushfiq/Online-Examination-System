@@ -2,21 +2,24 @@
 
 namespace App\Http\Controllers\Api\V1\Student;
 
+use App\Domain\Support\SqlLike;
 use App\Enums\ExamStatus;
 use App\Http\ApiResponse;
+use App\Http\Requests\Student\FilterStudentExamsRequest;
 use App\Http\Resources\Student\StudentExamResource;
 use App\Models\Exam;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 final class StudentExamController
 {
-    public function index(Request $request): JsonResponse
+    public function index(FilterStudentExamsRequest $request): JsonResponse
     {
-        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
-        $availability = is_string($request->query('availability')) ? trim($request->query('availability')) : '';
-        $perPage = min(50, max(1, (int) $request->query('per_page', 12)));
+        $search = $request->searchTerm();
+        $availability = $request->trimmedString('availability');
+        $perPage = $request->perPage(12, 50);
         $now = now('UTC');
 
         $query = Exam::query()
@@ -25,9 +28,10 @@ final class StudentExamController
             ->whereNotNull('current_version_id');
 
         if ($search !== '') {
-            $query->whereHas('currentVersion', function ($q) use ($search): void {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
+            $pattern = SqlLike::containsPattern($search);
+            $query->whereHas('currentVersion', function (Builder $q) use ($pattern): void {
+                $q->whereRaw(SqlLike::expression('title'), [$pattern])
+                    ->orWhereRaw(SqlLike::expression('description'), [$pattern]);
             });
         }
 

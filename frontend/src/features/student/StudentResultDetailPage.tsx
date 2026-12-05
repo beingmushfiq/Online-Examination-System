@@ -23,7 +23,7 @@ export function StudentResultDetailPage() {
 
   const resultQuery = useQuery({
     queryKey: queryKeys.student.result(resultId ?? ''),
-    queryFn: () => studentApi.getResult(resultId!),
+    queryFn: ({ signal }) => studentApi.getResult(resultId!, signal),
     enabled: Boolean(resultId),
   })
 

@@ -40,15 +40,20 @@ final class AuthController
         $user->password = $validated['password'];
         // Public registration always creates an active student account (no self-selected roles).
         $user->role = UserRole::Student;
-        $user->status = (bool) config('oes.email_verification_required', false)
+        $requiresVerification = (bool) config('oes.email_verification_required', false);
+        $user->status = $requiresVerification
             ? AccountStatus::PendingVerification
             : AccountStatus::Active;
-        $user->last_login_at = now('UTC');
+        if (! $requiresVerification) {
+            $user->last_login_at = now('UTC');
+        }
         $user->save();
 
-        Auth::guard('web')->login($user);
-        if ($request->hasSession()) {
-            $request->session()->regenerate();
+        if (! $requiresVerification) {
+            Auth::guard('web')->login($user);
+            if ($request->hasSession()) {
+                $request->session()->regenerate();
+            }
         }
 
         $this->auditLogger->record(
@@ -61,8 +66,13 @@ final class AuthController
         );
 
         return ApiResponse::success(
-            ['user' => (new UserProfileResource($user))->resolve($request)],
-            'Registration completed successfully.',
+            [
+                'user' => $requiresVerification ? null : (new UserProfileResource($user))->resolve($request),
+                'verification_required' => $requiresVerification,
+            ],
+            $requiresVerification
+                ? 'Registration recorded. Please verify your email address before signing in.'
+                : 'Registration completed successfully.',
             201,
             request: $request,
         );

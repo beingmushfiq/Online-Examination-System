@@ -37,10 +37,10 @@ test('role boundaries deny guests and students from admin routes and audit denia
     $student = User::factory()->create();
 
     $this->getJson('/api/v1/me')->assertStatus(401);
-    $this->getJson('/api/v1/admin/status')->assertStatus(401);
+    $this->getJson('/api/v1/admin/dashboard')->assertStatus(401);
 
     $this->actingAs($student, 'web');
-    $this->withHeaders(spaHeaders())->getJson('/api/v1/admin/status')
+    $this->withHeaders(spaHeaders())->getJson('/api/v1/admin/dashboard')
         ->assertStatus(403)
         ->assertJsonPath('code', 'FORBIDDEN');
 
@@ -51,7 +51,7 @@ test('role boundaries allow admins on admin routes and deny student-only routes'
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin, 'web');
-    $this->withHeaders(spaHeaders())->getJson('/api/v1/admin/status')->assertOk();
+    $this->withHeaders(spaHeaders())->getJson('/api/v1/admin/dashboard')->assertOk();
     $this->withHeaders(spaHeaders())->getJson('/api/v1/student/dashboard')->assertStatus(403);
 });
 

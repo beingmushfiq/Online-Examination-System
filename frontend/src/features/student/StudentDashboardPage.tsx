@@ -24,7 +24,7 @@ export function StudentDashboardPage() {
 
   const dashboardQuery = useQuery({
     queryKey: queryKeys.student.dashboard,
-    queryFn: studentApi.dashboard,
+    queryFn: ({ signal }) => studentApi.dashboard(signal),
   })
 
   if (dashboardQuery.isLoading) {

@@ -97,6 +97,7 @@ export function QuestionBankPage() {
   const [deletingQuestion, setDeletingQuestion] = useState<AdminQuestion | null>(null)
 
   const [importModalOpen, setImportModalOpen] = useState(false)
+  const [csvFile, setCsvFile] = useState<File | null>(null)
   const [csvText, setCsvText] = useState('')
   const [importReport, setImportReport] = useState<CsvImportReport | null>(null)
   const [exportingCsv, setExportingCsv] = useState(false)
@@ -111,12 +112,12 @@ export function QuestionBankPage() {
 
   const categoriesQuery = useQuery({
     queryKey: queryKeys.admin.categories,
-    queryFn: adminApi.listCategories,
+    queryFn: ({ signal }) => adminApi.listCategories(signal),
   })
 
   const questionsQuery = useQuery({
     queryKey: queryKeys.admin.questions(filters),
-    queryFn: () => adminApi.listQuestions(filters),
+    queryFn: ({ signal }) => adminApi.listQuestions(filters, signal),
   })
 
   const questionForm = useForm<QuestionFormValues>({
@@ -262,7 +263,8 @@ export function QuestionBankPage() {
   })
 
   const importCsvMutation = useMutation({
-    mutationFn: ({ csv, dryRun }: { csv: string; dryRun: boolean }) => adminApi.importQuestionsCsv(csv, dryRun),
+    mutationFn: ({ file, csv, dryRun }: { file?: File | null; csv?: string; dryRun: boolean }) =>
+      adminApi.importQuestionsCsv({ file, csv, dryRun }),
     onSuccess: async (report) => {
       setImportReport(report)
       if (!report.dry_run) {
@@ -272,6 +274,7 @@ export function QuestionBankPage() {
           tone: 'success',
         })
         setImportModalOpen(false)
+        setCsvFile(null)
         setCsvText('')
         setImportReport(null)
       }
@@ -288,8 +291,22 @@ export function QuestionBankPage() {
 
   const handleCsvFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    if (!file) return
+    if (!file) {
+      setCsvFile(null)
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      notify({
+        title: 'CSV file too large',
+        description: 'Maximum CSV file size is 2 MB.',
+        tone: 'danger',
+      })
+      event.target.value = ''
+      setCsvFile(null)
+      return
+    }
     const text = await file.text()
+    setCsvFile(file)
     setCsvText(text)
     setImportReport(null)
   }
@@ -902,6 +919,7 @@ export function QuestionBankPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  setCsvFile(null)
                   setCsvText(
                     'category,question_text,option_a,option_b,option_c,option_d,correct_answer,difficulty,status,explanation\n' +
                       'Software Engineering,"Which HTTP method is idempotent for full resource updates?",POST,PUT,PATCH,CONNECT,B,medium,active,"PUT replaces the target resource idempotently."',
@@ -920,6 +938,7 @@ export function QuestionBankPage() {
                 className="font-mono text-xs"
                 value={csvText}
                 onChange={(e) => {
+                  setCsvFile(null)
                   setCsvText(e.target.value)
                   setImportReport(null)
                 }}
@@ -972,9 +991,13 @@ export function QuestionBankPage() {
               <Button
                 type="button"
                 variant="secondary"
-                disabled={csvText.trim().length === 0}
+                disabled={!csvFile && csvText.trim().length === 0}
                 loading={importCsvMutation.isPending}
-                onClick={() => importCsvMutation.mutate({ csv: csvText, dryRun: true })}
+                onClick={() =>
+                  importCsvMutation.mutate(
+                    csvFile ? { file: csvFile, dryRun: true } : { csv: csvText, dryRun: true },
+                  )
+                }
               >
                 Validate (Dry Run)
               </Button>
@@ -982,7 +1005,11 @@ export function QuestionBankPage() {
                 type="button"
                 disabled={!importReport || importReport.valid_count === 0 || importReport.error_count > 0}
                 loading={importCsvMutation.isPending}
-                onClick={() => importCsvMutation.mutate({ csv: csvText, dryRun: false })}
+                onClick={() =>
+                  importCsvMutation.mutate(
+                    csvFile ? { file: csvFile, dryRun: false } : { csv: csvText, dryRun: false },
+                  )
+                }
               >
                 Commit Import
               </Button>

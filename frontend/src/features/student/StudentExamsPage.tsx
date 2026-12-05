@@ -44,7 +44,7 @@ export function StudentExamsPage() {
 
   const examsQuery = useQuery({
     queryKey: queryKeys.student.exams(filters),
-    queryFn: () => studentApi.listExams(filters),
+    queryFn: ({ signal }) => studentApi.listExams(filters, signal),
   })
 
   return (

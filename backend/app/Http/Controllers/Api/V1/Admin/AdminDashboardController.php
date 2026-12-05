@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Domain\Support\SqlLike;
 use App\Enums\ExamStatus;
 use App\Enums\UserRole;
 use App\Http\ApiResponse;
+use App\Http\Requests\Admin\FilterAuditLogsRequest;
 use App\Http\Resources\Admin\AdminResultResource;
 use App\Models\AuditLog;
 use App\Models\Exam;
@@ -15,11 +17,14 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 final class AdminDashboardController
 {
     public function index(Request $request): JsonResponse
     {
+        Gate::authorize('access-admin-studio');
+
         $recentResults = Result::query()
             ->with(['attempt', 'user', 'exam', 'version'])
             ->orderByDesc('submitted_at')
@@ -93,16 +98,18 @@ final class AdminDashboardController
         ], 'Admin dashboard metrics retrieved.', request: $request);
     }
 
-    public function auditLogs(Request $request): JsonResponse
+    public function auditLogs(FilterAuditLogsRequest $request): JsonResponse
     {
-        $action = is_string($request->query('action')) ? trim($request->query('action')) : '';
-        $outcome = is_string($request->query('outcome')) ? trim($request->query('outcome')) : '';
-        $perPage = min(100, max(1, (int) $request->query('per_page', 25)));
+        Gate::authorize('access-admin-studio');
+
+        $action = $request->trimmedString('action');
+        $outcome = $request->trimmedString('outcome');
+        $perPage = $request->perPage(25, 100);
 
         $query = AuditLog::query()->with('actor');
 
         if ($action !== '') {
-            $query->where('action', 'like', "%{$action}%");
+            $query->whereRaw(SqlLike::expression('action'), [SqlLike::containsPattern($action)]);
         }
         if ($outcome !== '') {
             $query->where('outcome', $outcome);
