@@ -52,6 +52,23 @@ class DatabaseSeeder extends Seeder
             'status' => AccountStatus::Active,
         ])->save();
 
+        // Development & Academic Demo Accounts (local/dev fixture credentials only)
+        $toufiq = User::query()->firstOrNew(['email' => 'toufiq@gmail.com']);
+        $toufiq->forceFill([
+            'name' => 'Khandakar Mostafizur Rahman Toufiq',
+            'password' => '12345678',
+            'role' => UserRole::Student,
+            'status' => AccountStatus::Active,
+        ])->save();
+
+        $superAdmin = User::query()->firstOrNew(['email' => 'admin@gmail.com']);
+        $superAdmin->forceFill([
+            'name' => 'Super Admin',
+            'password' => '12345678',
+            'role' => UserRole::Admin,
+            'status' => AccountStatus::Active,
+        ])->save();
+
         $suspended = User::query()->firstOrNew(['email' => 'suspended@oes.local']);
         $suspended->forceFill([
             'name' => 'Suspended Student',

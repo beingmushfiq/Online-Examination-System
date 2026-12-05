@@ -1,83 +1,260 @@
+<div align="center">
+
 # Online Examination System
 
-A production-grade, academically defensible MCQ Online Examination System built as a full-stack monorepo (**Laravel 13 REST API** + **React / TypeScript SPA** + **MySQL 8** + **Redis**), preserving the core domain model from [Online_Examination_System_UML_Diagrams.pdf](docs/uml/original/Online_Examination_System_UML_Diagrams.pdf) while implementing enterprise-grade security, immutable exam versioning, server-authoritative timing, explicit state management, and layered automated testing.
+**A Production-Grade, Server-Authoritative MCQ Assessment Platform**
 
-## Monorepo Layout
+[![CI Quality Gates](https://github.com/beingmushfiq/Online-Examination-System/actions/workflows/ci.yml/badge.svg)](https://github.com/beingmushfiq/Online-Examination-System/actions/workflows/ci.yml)
+![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%20%7C%208.5-777BB4?logo=php&logoColor=white)
+![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=111)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![MySQL 8.0](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
+![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
+![WCAG 2.2 AA](https://img.shields.io/badge/Accessibility-WCAG%202.2%20AA-0F6B56)
+
+[Features](#key-features) · [Links & Demo Credentials](#links--demo-credentials) · [UI Previews](#screenshots--ui-previews) · [Architecture](#technology-stack--architecture) · [Installation](#installation--local-development) · [Testing](#running-tests) · [Documentation Index](#documentation-index)
+
+</div>
+
+---
+
+## Overview & Purpose
+
+The **Online Examination System** is an academically defensible, full-stack MCQ assessment platform preserving the complete domain model from [Online_Examination_System_UML_Diagrams.pdf](docs/uml/original/Online_Examination_System_UML_Diagrams.pdf) while enforcing production-grade concurrency, security, and accessibility standards.
+
+Unlike basic CRUD quiz prototypes that trust browser timers or leak answer keys in API responses, every timing boundary, snapshot version, grade computation, and access check is governed authoritatively on the server under InnoDB transactional locks.
+
+---
+
+## Key Features
+
+- **Immutable Exam Versioning:** Publishing freezes questions, choices, marks, and keys into immutable `exam_versions` and `exam_version_questions` snapshots, isolating historical transcripts and analytics from future bank edits.
+- **Server-Authoritative Timing & Finalization:** UTC deadlines (`expires_at`) capped by optional `hard_cutoff`, strict `2s` save grace window, delayed `FinalizeAttemptAtDeadline` jobs, minute-level `attempts:reconcile-overdue` recovery, and pessimistic `SELECT ... FOR UPDATE` finalization (`ScoreCalculator` + `UNIQUE(attempt_id)`).
+- **Resilient Student Exam Runner:** Tab-scoped `sessionStorage` offline queue preserving earliest unsynced `base_revision`, automatic sequential sync on reconnect, `BroadcastChannel` + SHA-256 server lease single-tab enforcement, and double-submit protection.
+- **Zero-Exposure Answer Keys & Layered Security:** Separate Student/Admin API Resources, Laravel Policies + middleware (`account.active`, `role`, `mfa.required`, `sudo`, `idempotent`), Sanctum `HttpOnly` cookie sessions + CSRF, progressive Redis login lockouts, Admin TOTP MFA + 15-minute Sudo confirmation, `SqlLike` wildcard escaping (`ESCAPE '!'`), OWASP CSV formula neutralization, and append-only `audit_logs`.
+- **Admin Studio & Psychometric Analytics:** Category/Question CRUD, `multipart/form-data` CSV dry-run validation & 500-row atomic import/export, 5-step Exam Builder wizard, Active Attempts monitor & Sudo Void workflow, Result Release/Withhold governance, Student Profile history drawer, Item Facility & Discrimination (`D`) reports, Operations console, and Light/Dark WCAG 2.2 AA editorial design system.
+
+---
+
+## Links & Demo Credentials
+
+### Application Links
+
+| Resource | URL |
+| --- | --- |
+| **GitHub Repository** | <https://github.com/beingmushfiq/Online-Examination-System> |
+| **Frontend SPA (Local Dev)** | <http://localhost:5173> |
+| **Backend REST API (Local Dev)** | <http://localhost:8000/api/v1> |
+| **API Health Readiness Probe** | <http://localhost:8000/api/v1/health/ready> |
+| **OpenAPI 3.1 Specification** | [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
+| **Local Mailpit UI *(Optional SMTP)*** | <http://127.0.0.1:8025> |
+| **Live Hosted Demo URL** | `[Live Demo URL — Pending VPS Deployment]` *(see [Deployment Guide](docs/DEPLOYMENT_GUIDE.md))* |
+
+### Local Development Credentials (`php artisan migrate:fresh --seed`)
+
+> [!IMPORTANT]
+> The credentials below are provisioned strictly for **local development, E2E, and testing environments** inside [`DatabaseSeeder.php`](backend/database/seeders/DatabaseSeeder.php) (the seeder automatically aborts outside `local`/`e2e`/`testing`). Public HTTP registration (`POST /api/v1/auth/register`) and password updates strictly enforce `PasswordPolicy` (`min:10` characters, uppercase + lowercase + digits).
+
+| Role | Display Name | Email | Password | Environment Note |
+| --- | --- | --- | --- | --- |
+| **Student** | **Khandakar Mostafizur Rahman Toufiq** | `toufiq@gmail.com` | `12345678` | Seeded dev demo student account |
+| **Super Admin** | **Super Admin** | `admin@gmail.com` | `12345678` | Seeded dev Super Admin (`OES_ADMIN_MFA_REQUIRED=false` locally) |
+| *E2E Student* | *Amina Rahman* | `student@oes.local` | `StudentPass123!` | Automated Playwright E2E student fixture |
+| *E2E Admin (MFA)* | *Dr. System Administrator* | `admin@oes.local` | `AdminPass123!` | Automated Playwright E2E admin fixture (TOTP enrolled under `--env=e2e`) |
+
+---
+
+## Screenshots & UI Previews
+
+### Public Landing & Authentication (Light & Dark Themes)
+
+| Landing Page (Light) | Landing Page (Dark) |
+| :---: | :---: |
+| ![Landing Light](docs/screenshots/landing-light.png) | ![Landing Dark](docs/screenshots/landing-dark.png) |
+
+| Sign In Screen | Student Portal Dashboard |
+| :---: | :---: |
+| ![Sign In](docs/screenshots/login-light.png) | ![Student Dashboard](docs/screenshots/student-dashboard-light.png) |
+
+### Student Examination Runner & Transcript Review
+
+| Timed MCQ Examination Runner | Student Transcript & Breakdown |
+| :---: | :---: |
+| ![Exam Runner](docs/screenshots/student-exam-runner-light.png) | ![Student Result Detail](docs/screenshots/student-result-detail-light.png) |
+
+### Admin Studio Workspaces
+
+| Admin Dashboard & Telemetry | Question Bank & CSV Import |
+| :---: | :---: |
+| ![Admin Dashboard](docs/screenshots/admin-dashboard-light.png) | ![Question Bank](docs/screenshots/admin-question-bank-light.png) |
+
+| 5-Step Exam Builder | Student Results & Governance |
+| :---: | :---: |
+| ![Exam Builder](docs/screenshots/admin-exam-builder-light.png) | ![Admin Results](docs/screenshots/admin-results-light.png) |
+
+---
+
+## Technology Stack & Architecture
+
+```mermaid
+flowchart LR
+  SPA["React 19.3 + TypeScript SPA\n(Vite 8, Tailwind v4, TanStack Query 5)"]
+  API["Laravel 13 JSON REST API\n(Sanctum, Policies, Domain Services)"]
+  Worker["Supervisor Queue Worker\n+ Minute Scheduler"]
+  MySQL[("MySQL 8.0 InnoDB\n17 Physical Tables")]
+  Redis[("Redis 7\nRate Limits, Lockouts, Idempotency")]
+
+  SPA -- "Sanctum Cookies + XSRF-TOKEN + Idempotency-Key" --> API
+  API --> MySQL
+  API --> Redis
+  Worker --> MySQL
+  Worker --> Redis
+```
+
+| Layer | Technologies Used |
+| --- | --- |
+| **Backend API** | PHP `8.4`/`8.5`, Laravel Framework `^13.0`, Laravel Sanctum `^4.5`, Pragmarx Google2FA `^9.1`, Bacon QR Code `^3.1` |
+| **Frontend SPA** | React `19.3`, TypeScript `5.9` (`strict`), Vite `8.4`, Tailwind CSS `v4`, React Router `^8.5`, TanStack Query `^5.108`, Axios `^1.22`, React Hook Form + Zod `^4.6`, Radix UI, Sonner, Recharts, Motion, GSAP, Lenis |
+| **Data & Caching** | MySQL `8.0` InnoDB (`utf8mb4_unicode_ci`, UTC), Redis (`predis/predis ^3.8`) |
+| **Quality & Testing** | Pest PHP `^4.7`, Larastan `^3.16` (Level 6), Laravel Pint, ESLint `9`, Vitest `5` + RTL + MSW, Playwright + `@axe-core/playwright`, Redocly CLI, Gitleaks |
+
+### Monorepo Layout
 
 ```text
 online-examination-system/
-├── backend/       Laravel 13 JSON REST API (Sanctum SPA auth, TOTP MFA, MySQL, Redis)
-├── frontend/      React + Vite + TypeScript SPA (Tailwind v4, TanStack Query, Radix UI)
+├── backend/       Laravel 13 API (Controllers, Policies, FormRequests, Domain Services, Migrations, Pest Tests)
+├── frontend/      React 19 + Vite SPA (Editorial Design System, Student Portal, Admin Studio, Vitest Suites)
 ├── database/      ERD sources, schema notes, and CSV fixtures
-├── docs/          Architecture, UML, ADRs, security, testing, operations & academic docs
-├── e2e/           Playwright end-to-end & axe-core accessibility test suite
-├── load/          k6 performance test scripts
-└── deploy/        Ubuntu 24.04 VPS templates (Nginx, Supervisor, cron, backup/restore)
+├── docs/          Full technical & academic suite, UML diagrams, ADRs (0001–0012), OpenAPI 3.1, Screenshots
+├── e2e/           Playwright Chromium E2E & WCAG 2.2 AA accessibility suite
+├── load/          k6 load test suite
+├── deploy/        Ubuntu 24.04 VPS templates (Nginx TLS, PHP-FPM, Supervisor, Cron, Backup/Restore)
+└── .github/       5-job CI workflow & manual VPS SSH deployment workflow
 ```
 
-## Quick Start (Local Development)
+---
 
-### Prerequisites
-- PHP 8.4+ (with `pdo_mysql`, `mbstring`, `intl`, `openssl`, `sodium`, `gd`, `zip`, `bcmath`)
-- Composer 2.x
-- Node.js 22+ & npm
-- MySQL 8.0 (`oes_dev`, `oes_test`, `oes_e2e`)
-- Redis 7+ (via `predis/predis`)
-- Mailpit (optional, SMTP `127.0.0.1:1025`, UI `http://127.0.0.1:8025`)
+## Key Modules & Workflows
 
-### Backend Setup
+1. **Examination Lifecycle (`ExamDraftService` -> `ExamPublicationService` -> `ExamLifecycleService`):** Single active draft enforced by generated column `draft_lock_key`; publishing freezes `exam_version_questions`; closing/reopening/archiving never alters existing attempts or finalized results.
+2. **Attempt Execution & Scoring (`AttemptStartService` -> `AnswerService` -> `AttemptFinalizationService` -> `ScoreCalculator`):** Cryptographic question/option permutation via `random_int()`, 40s tab lease (`X-Attempt-Lease`), optimistic `base_revision` persistence, offline queue auto-flush, row-locked idempotent scoring, and immutable `Result` emission.
+3. **Governance, MFA & Sudo (`MfaService`, `SudoModeService`, `AccountStatusService`, `ResultReleaseService`):** 15-minute Sudo re-authentication required before releasing/withholding results, voiding attempts, suspending/deactivating students, provisioning admins, or triggering operational sweeps.
+
+---
+
+## Installation & Local Development
+
+> Full step-by-step instructions (including Laragon Windows setup & troubleshooting) are available in [`docs/INSTALLATION_GUIDE.md`](docs/INSTALLATION_GUIDE.md).
+
+### 1. Prerequisites
+- PHP `8.4+` (`pdo_mysql`, `mbstring`, `intl`, `openssl`, `sodium`, `gd`, `zip`, `bcmath`), Composer `2.x`
+- Node.js `22+` & npm
+- MySQL `8.0+` (`oes_dev`, `oes_test`, `oes_e2e`) and Redis
+
+### 2. Environment Configuration (`.env.example`)
+Copy templates before running servers:
+- Backend: [`backend/.env.example`](backend/.env.example) -> `backend/.env` (sets `APP_TIMEZONE=UTC`, `SESSION_DRIVER=database`, `SESSION_DOMAIN=null`, `CACHE_STORE=redis`, `OES_DISPLAY_TIMEZONE=Asia/Dhaka`, `SANCTUM_STATEFUL_DOMAINS=localhost:5173,127.0.0.1:5173,localhost:4173,127.0.0.1:4173`)
+- Frontend: [`frontend/.env.example`](frontend/.env.example) -> `frontend/.env` (`VITE_API_URL=http://localhost:8000`)
+
+### 3. Database, Migrations, Seeding & Running Locally
+
 ```bash
+# 1. Create MySQL schemas: oes_dev, oes_test, oes_e2e
+# 2. Configure and start Backend API
 cd backend
 cp .env.example .env
 composer install
 php artisan key:generate
 php artisan migrate:fresh --seed
 php artisan serve --port=8000
-```
 
-Create an administrator account via CLI:
-```bash
-php artisan oes:admin:create
-```
+# Optional background worker in a second terminal for delayed deadline jobs
+php artisan queue:work
 
-### Frontend Setup
-```bash
-cd frontend
+# 3. Configure and start Frontend SPA
+cd ../frontend
 cp .env.example .env
 npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Visit <http://localhost:5173> and sign in using the seeded demo credentials above.
+
+---
+
+## API Overview & Authentication
+
+- **Base Path:** `/api/v1` (complete catalogue in [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md) and [`docs/api/openapi.yaml`](docs/api/openapi.yaml)).
+- **Authentication:** First-party Laravel Sanctum stateful cookie sessions (`GET /sanctum/csrf-cookie` -> `POST /api/v1/auth/login` -> `X-XSRF-TOKEN` on mutating requests).
+- **Resilience & Deduplication:** Non-idempotent `POST` routes support the optional `Idempotency-Key` header via [`EnforceIdempotencyKey`](backend/app/Http/Middleware/EnforceIdempotencyKey.php) (`X-Idempotent-Replay: true` / `409 IDEMPOTENCY_CONFLICT`); frontend queries propagate React Query `AbortSignal`s cleanly.
+
+---
 
 ## Running Tests
 
+Verified local quality commands (see [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md)):
+
 ```bash
-# Backend (Pest against MySQL oes_test)
-cd backend && php artisan test
+# Backend formatting, Larastan Level 6, and Pest (MySQL oes_test + Redis)
+cd backend
 ./vendor/bin/pint --test
-./vendor/bin/phpstan analyse
+./vendor/bin/phpstan analyse --memory-limit=512M
+php artisan test
 
-# Frontend (ESLint, TypeScript, Vitest, Build)
-cd frontend && npm run lint && npm run typecheck && npm run test -- --run && npm run build
+# Frontend lint, TypeScript check, Vitest, and Vite build
+cd ../frontend
+npm run lint
+npm run typecheck
+npm test -- --run
+npm run build
 
-# End-to-End (Playwright + axe-core against MySQL oes_e2e)
-cd e2e && npx playwright test
+# Playwright Chromium E2E + axe-core WCAG 2.2 AA scans (MySQL oes_e2e)
+cd ../e2e
+npx playwright test
+
+# OpenAPI 3.1 validation
+cd ..
+npx --yes @redocly/cli lint docs/api/openapi.yaml
 ```
+
+---
+
+## Deployment Guide
+
+Production Ubuntu 24.04 LTS templates (Nginx TLS virtual hosts, PHP 8.5-FPM pool, Supervisor queue workers, Cron minute scheduler, consistent MySQL backup/restore verification scripts, and manual SSH deployment workflow) reside under [`deploy/`](deploy/) and `.github/workflows/deploy.yml`. Follow [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) before public cutover.
+
+---
 
 ## Documentation Index
 
-- **Status & Defects:** [docs/project-status.md](docs/project-status.md), [docs/defect-register.md](docs/defect-register.md)
-- **Requirements & UML:** [docs/requirements-traceability.md](docs/requirements-traceability.md), [docs/uml-changes.md](docs/uml-changes.md), [docs/uml/](docs/uml/)
-- **Architecture & Decisions:** [docs/architecture/architecture.md](docs/architecture/architecture.md), [docs/architecture/state-management.md](docs/architecture/state-management.md), [docs/architecture/decision-records/](docs/architecture/decision-records/)
-- **Database & API:** [docs/database-schema.md](docs/database-schema.md), [docs/api-documentation.md](docs/api-documentation.md), [docs/api/openapi.yaml](docs/api/openapi.yaml)
-- **Security & Privacy:** [docs/security/threat-model.md](docs/security/threat-model.md), [docs/security/security-requirements.md](docs/security/security-requirements.md), [docs/data-privacy.md](docs/data-privacy.md)
-- **Testing & Operations:** [docs/testing/test-strategy.md](docs/testing/test-strategy.md), [docs/testing/performance-test-report.md](docs/testing/performance-test-report.md), [docs/testing/accessibility-test-report.md](docs/testing/accessibility-test-report.md), [docs/security/hardening-checklist.md](docs/security/hardening-checklist.md), [docs/operations/deployment-runbook.md](docs/operations/deployment-runbook.md)
-- **Academic Submission & Defense:** [docs/academic-project-report.md](docs/academic-project-report.md) ([PDF](docs/academic/Academic_Project_Report.pdf), [DOCX](docs/academic/Academic_Project_Report.docx)), [docs/viva-preparation.md](docs/viva-preparation.md)
+Master directory: [**`docs/README.md`**](docs/README.md)
 
-## Academic Project Team
+| Technical Documentation | Academic & Specification Package |
+| --- | --- |
+| [Project Overview](docs/PROJECT_OVERVIEW.md) | [Academic Project Report](docs/ACADEMIC_PROJECT_REPORT.md) |
+| [System Architecture](docs/SYSTEM_ARCHITECTURE.md) | [Software Requirements Specification (SRS)](docs/SRS.md) |
+| [Database Design](docs/DATABASE_DESIGN.md) | [Viva Preparation Guide](docs/VIVA_PREPARATION.md) |
+| [API Documentation](docs/API_DOCUMENTATION.md) · [OpenAPI 3.1](docs/api/openapi.yaml) | [Requirements Traceability](docs/requirements-traceability.md) |
+| [Installation Guide](docs/INSTALLATION_GUIDE.md) · [User Manual](docs/USER_MANUAL.md) | [Architecture Decision Records (`ADR-0001`–`ADR-0012`)](docs/architecture/decision-records/README.md) |
+| [Testing Report](docs/TESTING_REPORT.md) · [Security Report](docs/SECURITY_REPORT.md) | [UML Specifications & Changes](docs/uml-changes.md) |
+| [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) · [Limitations & Future Work](docs/LIMITATIONS_AND_FUTURE_WORK.md) | [Defect Register](docs/defect-register.md) · [Changelog](CHANGELOG.md) |
 
-Department of Computer Science & Engineering:
-- Khandaker Mostafizur Rahman (ID: `2233081416`)
-- Noorjahan Khatun (ID: `2233081401`)
-- Sumaiya (ID: `2241081241`)
+---
+
+## Contributors & Acknowledgements
+
+**Department of Computer Science & Engineering** — `[University / Institution Name]`  
+**Course:** `[Course Code & Title]` · **Supervisor:** `[Supervisor Name & Designation]`
+
+| Name | Student ID | Role |
+| --- | --- | --- |
+| **Khandaker Mostafizur Rahman** | `2233081416` | Full-Stack Engineering, Backend Domain & Security Architecture |
+| **Noorjahan Khatun** | `2233081401` | UML Domain Analysis, Frontend Engineering & Accessibility |
+| **Sumaiya** | `2241081241` | Database Design, QA Engineering & Academic Documentation |
+
+---
+
+## License
+
+Developed as a university software engineering project. Backend framework skeleton builds on the MIT License ([`backend/composer.json`](backend/composer.json)). All institutional academic documentation and domain artifacts remain attributed to the project contributors above.

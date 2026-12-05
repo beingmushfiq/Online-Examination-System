@@ -92,5 +92,6 @@ erDiagram
 `id`, `public_id (UNIQUE)`, `attempt_id (FK RESTRICT UNIQUE)`, `user_id (FK RESTRICT)`, `exam_id (FK RESTRICT)`, `exam_version_id (FK RESTRICT)`, `score (DECIMAL 8,2)`, `total_marks (DECIMAL 8,2)`, `percentage (DECIMAL 5,2)`, `passed (TINYINT)`, `correct_count`, `incorrect_count`, `unanswered_count`, `submitted_at (DATETIME 6)`, `visibility (ENUM pending_release,released,withheld)`, `released_at`, `released_by (FK RESTRICT NULL)`, `visibility_reason`, `timestamps`.
 
 ### 12. Framework & Operational Tables
-- Phase 1: `sessions`, `password_reset_tokens`, `jobs`, `job_batches`, `failed_jobs`.
-- Phase 4/5/6: `notifications`, `system_settings`, `question_imports`, `exports`, `scheduler_heartbeats`.
+- Implemented via migrations: `sessions`, `password_reset_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `personal_access_tokens`, `notifications`.
+
+> **Note:** See the canonical post-Phase-9 dictionary at [DATABASE_DESIGN.md](DATABASE_DESIGN.md).

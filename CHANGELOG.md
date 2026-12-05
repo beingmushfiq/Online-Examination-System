@@ -5,6 +5,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Phase 9 — API Integration Hardening, Security Enforcement & Documentation Suite
+- Added `ImportQuestionsCsvRequest` enforcing `2 MiB` max payload size, `.csv`/`.txt` MIME type allowlisting, NUL-byte rejection, and switched CSV file uploads to `multipart/form-data` (`apiPostForm`) in `QuestionBankPage.tsx`.
+- Created portable `SqlLike` wildcard escaping (`ESCAPE '!'`) across all 7 search endpoints and typed `FilterQueryRequest` FormRequests rejecting malformed query dates, enums, and pagination bounds with `422`.
+- Built Redis/Cache-backed `EnforceIdempotencyKey` middleware deduplicating retried `POST` actions (`X-Idempotent-Replay: true`, `409 IDEMPOTENCY_CONFLICT`) alongside client `createIdempotencyKey()`, `AbortSignal` pass-through across TanStack Query and exports, and JSON `Blob` error decoding in `client.ts`.
+- Added explicit Admin resource Policies (`CategoryPolicy`, `QuestionPolicy`, `UserGovernancePolicy`, admin abilities on `ExamPolicy`/`ExamAttemptPolicy`/`ResultPolicy`), removed deprecated Phase 1 probe routes (`/admin/status`, `/sudo-check`) and redundant `/versions`, added `GET /admin/attempts`, wired Student Profile Drawer (`UsersGovernancePage`) & Void Attempt workflow (`ResultsPage`), fixed `AuthController::register` pending-verification auto-login, aligned `oes.*` config keys in `AdminOperationsController`, and defaulted `SESSION_DOMAIN=null` in `backend/.env.example`.
+- Synced `docs/api/openapi.yaml`, expanded Pest (`71/71` tests, `500` assertions), Vitest (`41/41`), and Playwright E2E (`11/11`), updated `DatabaseSeeder.php` with documented dev demo accounts (`toufiq@gmail.com` & `admin@gmail.com`), captured real Light/Dark UI screenshots in `docs/screenshots/`, and authored the complete `README.md` + `/docs` technical and academic suite.
+
 ### UI Polish & Interaction Upgrade
 - Upgraded editorial typography to `Newsreader` + `Plus Jakarta Sans Variable` + `JetBrains Mono Variable` (`@fontsource-variable/jetbrains-mono`) and refined `tokens.css` with semantic `info` tokens, architectural elevation levels, smooth transitions (honoring `prefers-reduced-motion`), and theme-aware Recharts variables (`useChartTheme.ts`).
 - Expanded [theme.tsx](frontend/src/lib/theme/theme.tsx) to support `light | dark | system` (light-first default), live OS `matchMedia` listeners, `<meta name="theme-color">` sync, quick header `<ThemeToggle />`, and 3-way `<ThemePreferenceSelector />` in Account & User Menu.

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 
 test('student logs in, regenerates session, accesses /me, and logs out cleanly', function (): void {
     $user = User::factory()->create([
@@ -82,4 +83,21 @@ test('repeated failed logins trigger progressive lockout', function (): void {
     $locked->assertStatus(429)
         ->assertJsonPath('code', 'RATE_LIMITED')
         ->assertHeader('Retry-After');
+});
+
+test('DatabaseSeeder provisions documented student Toufiq and Super Admin dev accounts cleanly', function (): void {
+    $this->seed(DatabaseSeeder::class);
+
+    $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
+        'email' => 'toufiq@gmail.com',
+        'password' => '12345678',
+    ])->assertOk()->assertJsonPath('data.user.role', 'student');
+
+    $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/logout')->assertOk();
+    $this->app['auth']->forgetGuards();
+
+    $this->withHeaders(spaHeaders())->postJson('/api/v1/auth/login', [
+        'email' => 'admin@gmail.com',
+        'password' => '12345678',
+    ])->assertOk()->assertJsonPath('data.user.role', 'admin');
 });
